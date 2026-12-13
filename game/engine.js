@@ -14,9 +14,10 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 
 export const inside=(a,b,k=0)=>Math.abs(a.x-b.x)<VW/2+k&&Math.abs(a.y-b.y)<VH/2+k;
 export function nearBase(p,b,r=29){return Math.max(Math.abs(p.x-b.x),Math.abs(p.y-b.y))<=r}
+const GATE=13, INNER=30, OUTER=35;
 export function wall(x,y,r=0){
  const u=Math.abs(x),v=Math.abs(y);
- return u<=35+r&&v<=35+r&&(u>=30-r||v>=30-r&&u>=13-r)
+ return u<=OUTER+r&&v<=OUTER+r&&(u>=INNER-r||v>=INNER-r&&u>=GATE-r)
 }
 function carved(g,x,y){return x>=0&&y>=0&&x<W&&y<H&&g[(y|0)*W+(x|0)]===1}
 export const EDGE=12;
@@ -42,9 +43,34 @@ export function advance(w,p,d,fire,dt) {
  const [dx,dy]=dirs[d];p.d=d;
  p.dig=!carved(w.g,p.x+dx*12,p.y+dy*12);
  const amount=dt*(p.dig?fire?44:23:69);
- const nx=p.x+dx*amount,ny=p.y+dy*amount;
- p.moving=fits(w,nx,ny)&&!w.players.some(o=>o.id!==p.id&&o.alive&&(o.x-nx)**2+(o.y-ny)**2<15**2);
- if(p.moving){p.x=nx;p.y=ny}else p.dig=false;
+ // Use short steps for long prediction frames as well as regular game ticks.
+ const steps=Math.max(1,Math.ceil(amount/2)),stride=amount/steps;
+ p.moving=false;
+ for(let i=0;i<steps;i++){
+  let nx=p.x+dx*stride,ny=p.y+dy*stride;
+  if(d!==0&&d!==4)for(const b of w.bases){
+   const x=p.x-b.x,y=p.y-b.y,u=Math.abs(x),v=Math.abs(y);
+   if(u>INNER-R||v<INNER-2*R||v>OUTER+2*R)continue;
+   const inward=y*dy<0;
+   const gap=inward?v-(OUTER+R):INNER-R-v;
+   // Ease a straight approach toward the nearest clear lane, preserving speed.
+   if((d===2||d===6)&&gap>=0&&u<=GATE&&u>GATE-R-1){
+    const shift=Math.min(u-(GATE-R-1),stride*.8);
+    nx=p.x-Math.sign(x)*shift;
+    ny=p.y+dy*Math.sqrt(stride*stride-shift*shift)
+   }
+   if(wall(nx-b.x,ny-b.y,R)){
+    // Slide along the face toward the opening, then along the jamb.
+    if(u<GATE-R)nx=p.x;
+    else if(Math.abs(nx-b.x)<u-1e-8)ny=p.y
+   }
+   break
+  }
+  if(!fits(w,nx,ny)||w.players.some(o=>o.id!==p.id&&o.alive&&(o.x-nx)**2+(o.y-ny)**2<15**2))break;
+  if(nx===p.x&&ny===p.y)break;
+  p.x=nx;p.y=ny;p.moving=true
+ }
+ if(!p.moving)p.dig=false;
 }
 export function carve(g,x,y,r=10.7,rocks=[],bases=[]){
  let changed=false;

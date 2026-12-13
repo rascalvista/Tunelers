@@ -136,3 +136,50 @@ test('Šest letících střel na tank, i mimo obraz, další až po dopadu',()=>
  step(w);assert.equal(w.shots.length,12);assert.ok(energy-a.power>1);
  assert.equal(w.shots.filter(s=>s.owner===1).length,6)
 })
+
+test('Obě branky navedou tank z obou hran při vjezdu i výjezdu bez skoku',()=>{
+ const w=arena(2),p=w.players[0],b=w.bases[0];
+ w.g.fill(1);
+ for(const side of [-1,1])for(const enter of [true,false])for(const offset of [-13,-7,0,6,13])for(const speed of [.77,1,1.3,1.65]){
+  const dir=side*(enter?-1:1)>0?2:6;
+  p.x=b.x+offset;p.y=b.y+side*(enter?53:12);
+  for(let i=0;i<Math.ceil(39/(69*STEP*speed));i++){
+   const {x,y}=p;advance(w,p,dir,false,STEP*speed);
+   assert.ok(fits(w,p.x,p.y));
+   assert.ok(Math.hypot(x-p.x,y-p.y)<=69*STEP*speed+1e-8);
+   assert.equal(p.d,dir);
+   if(!offset)assert.ok(Math.abs(p.x-b.x)<1e-7)
+  }
+  assert.ok(enter?Math.abs(p.y-b.y)<22:Math.abs(p.y-b.y)>43)
+ }
+});
+test('Při šikmém nájezdu tank sklouzne po hraně a projede průchodem',()=>{
+ const w=arena(2),p=w.players[0],b=w.bases[0];w.g.fill(1);
+ for(const [x,y,d] of [[17,-44,3],[-17,-44,1],[17,44,5],[-17,44,7]]){
+  Object.assign(p,{x:b.x+x,y:b.y+y});
+  for(let i=0;i<48;i++){advance(w,p,d,false,STEP);assert.ok(fits(w,p.x,p.y))}
+  assert.ok(Math.abs(p.y-b.y)<22)
+ }
+});
+test('Navedení se nespustí mimo otvor ani v klidu a nepřetlačí druhý tank',()=>{
+ const w=arena(2),[p,q]=w.players,b=w.bases[0];w.g.fill(1);
+ for(const [x,y,d] of [[16,-44,2],[9,44,-1],[9,44,2]]){
+  p.x=b.x+x;p.y=b.y+y;
+  for(let i=0;i<20;i++)advance(w,p,d,false,STEP);
+  assert.ok(Math.abs(p.x-b.x-x)<1e-8);assert.ok(Math.abs(p.y-b.y)>=44)
+ }
+ Object.assign(p,{x:b.x+10,y:b.y-50});Object.assign(q,{x:b.x,y:b.y-33});
+ for(let i=0;i<90;i++)advance(w,p,2,false,STEP);
+ assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=15&&p.y<q.y)
+});
+test('Navedení funguje i v hlíně a při delších snímcích síťového klienta',()=>{
+ const w=arena(2),p=w.players[0],b=w.bases[0];
+ for(const dt of [STEP,.075,.13]){
+  p.x=b.x+12.9;p.y=b.y-52;
+  for(let i=0;i<Math.ceil(1.7/dt);i++){
+   advance(w,p,2,false,dt);
+   assert.ok(fits(w,p.x,p.y))
+  }
+  assert.ok(p.y>b.y-22)
+ }
+})

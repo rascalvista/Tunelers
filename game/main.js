@@ -1,0 +1,330 @@
+import {arena,step,angle,STEP,view,sides} from './engine.js';
+import {ready,scene} from './art.js';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js';
+import {Wire,dial,openPeer,randomCode} from './rooms.js';
+import {transmit,Client} from './network.js';
+import * as audio from './audio.js';
+
+import {setupDisplay} from './display.js';
+
+init();
+const toggleDisplay=setupDisplay($('full'),$('install'));
+let screen='home',kind='solo',count=2,teams=false,speed=1;
+let peer=null,room=null,links=[],pending=[],gen=0,bots=0,localID=0,wire=null,client=null,world=null;
+let effects=[],lastEvent=0,lastDirt=0,lastFrame=0,lag=0,stopped=false,paused=false,notice='',noticeUntil=0,alertTimer,joined=false,readyOK=false;
+const a=$('screen').getContext('2d',{alpha:false});a.imageSmoothingEnabled=false;
+
+const text=(el,v)=>{if($(el).textContent!==v)$(el).textContent=v};
+const visible=(el,v)=>{$(el).hidden=!v};
+const keys=new Set();
+let stick=null,fireId=null,direction=-1;
+function message(t,ms=3800){
+ clearTimeout(alertTimer);text('message',t);
+ if(ms)alertTimer=setTimeout(()=>text('message',''),ms)
+}
+function toast(t,ms=2400){notice=t;noticeUntil=performance.now()+ms}
+function input(){
+ if(paused||stopped||document.hidden)return {dir:-1,fire:false};
+ const on=(a,b)=>keys.has(a)||keys.has(b);
+ const dx=Number(on('KeyD','ArrowRight'))-Number(on('KeyA','ArrowLeft')),dy=Number(on('KeyS','ArrowDown'))-Number(on('KeyW','ArrowUp'));
+ return {dir:direction>=0?direction:dx||dy?angle(dx,dy):-1,fire:fireId!==null||on('Enter','Space')||on('ControlLeft','ControlRight')}
+}
+function tap(){
+ if(client)client.send({...input(),fire:true},performance.now());
+ else if(world?.status==='play')world.players[0].tap=true
+}
+function release(){
+ keys.clear();direction=-1;stick=null;fireId=null;
+ $('stick').removeAttribute('style');$('stick').firstChild.style.transform='';$('fire').classList.remove('down')
+}
+function page(where){
+ message('');release();screen=where;
+ audio.menu(where!=='game',document.hidden);soundIcon();
+ for(let el of document.querySelectorAll('.view'))el.hidden=el.id!==where;
+ visible('menu',where!=='game');visible('game',where==='game');visible('pause',where==='game');
+ $('app').classList.toggle('play',where==='game');$('menu').classList.toggle('small',where!=='home');
+ if(where==='setup')settings();
+ if(where==='home')drawMenu();
+ if(where==='join'){$('code').value='';$('code').focus()}
+}
+function settings(){
+ text('modeTitle',kind==='solo'?'Hra s boty':'Založit hru');
+ if(count!==4)teams=false;
+ visible('modes',count===4);
+ for(let [key,val] of [['speed',speed],['count',count],['teams',+teams]])for(let b of document.querySelectorAll('[data-'+key+']'))b.setAttribute('aria-pressed',+b.dataset[key]===val);
+ text('create',kind==='solo'?'Spustit hru':'Vytvořit místnost')
+}
+function clearSession(){
+ gen++;const active=peer;peer=null;room=null;
+ const all=[...links,...pending,wire].filter(Boolean);
+ links=[];pending=[];wire=client=world=null;bots=0;localID=0;
+ paused=stopped=joined=false;visible('overlay',false);
+ $('create').disabled=false;$('connect').disabled=false;
+ for(let c of all)c.close();
+ active?.destroy()
+ release()
+}
+function leave(msg=''){clearSession();page('home');if(msg)message(msg)}
+function roster(n=count,human=links.length+1,ai=bots,id=0,code=room?.code,team=teams,sp=speed){
+ $('roomcode').textContent=code;const ico=document.createElement('i');ico.innerHTML=pic('copy');$('roomcode').append(ico);
+ text('format',(team?'2 proti 2':n===2?'Duel':'Každý sám')+' · '+['Pomalu','Normální','Rychle','Supra'][sp]);
+ $('roster').replaceChildren();
+ for(let i=0;i<n;i++){
+   const el=document.createElement('div');el.className='slot';
+   el.append(thumbnail(team?i>>1:i,team?i%2:0));
+   let type=i===id?'Ty':i===0?'Zakladatel':i<human?'Hráč '+(i+1):i<human+ai?'Bot':'Volno';
+   el.append(document.createTextNode(type));
+   if(kind==='host'&&i>=human){
+    let b=document.createElement('button');b.textContent=i<human+ai?'Odebrat':'+ Bot';b.onclick=()=>{bots+=i<human+ai?-1:1;refreshLobby()};el.append(b)
+   }
+   $('roster').append(el)
+ }
+ visible('launch',kind==='host');
+ const can=human+ai>=2&&(!team||human+ai===4);
+ $('launch').disabled=!can;text('launch',can?'Spustit hru':'Čekání na hráče');
+ if(kind==='guest')text('format',$('format').textContent+' · Čekání na start')
+}
+function refreshLobby(){
+ if(screen!=='lobby'||kind!=='host')return;
+ bots=Math.min(bots,count-1-links.length);
+ roster();
+ links.forEach((c,i)=>{
+  c.id=i+1;c.send({k:'lobby',args:[count,links.length+1,bots,c.id,room.code,teams,speed]})
+ })
+}
+function gone(c){
+ if(c===wire){leave(joined?'Spojení se zakladatelem skončilo.':'Přímé spojení se nezdařilo. Zkus stejnou Wi-Fi nebo jinou síť.');return}
+ pending=pending.filter(p=>p!==c);
+ if(!links.includes(c))return;
+ links=links.filter(p=>p!==c);
+ if(world){
+  const u=world.players[c.id];if(u){u.bot=true;toast('Hráč '+(c.id+1)+' odešel. Přebírá ho bot.')}
+ }else refreshLobby()
+}
+function onHost(c,m){
+ if(m.k!=='input'||!world||!Number.isInteger(m.n)||m.n<=(c.ack||0)||!Number.isInteger(m.dir)||m.dir< -1||m.dir>7||!Number.isFinite(m.time))return;
+ c.ack=m.n;c.pong=m.time;c.lastInput=performance.now();
+ const p=world.players[c.id];if(p){p.input={dir:m.dir,fire:m.fire===true};if(Number.isSafeInteger(m.burst)&&m.burst>(c.burst||0)){c.burst=m.burst;p.tap=true}}
+}
+function onGuest(c,m){
+ if(c!==wire)return;
+ if(m.k==='full'){leave('Místnost už je plná.');return}
+ if(m.k==='lobby'&&screen!=='game'&&Array.isArray(m.args)&&Number.isInteger(m.args[0])&&m.args[0]<=4){
+   joined=true;page('lobby');roster(...m.args);localID=m.args[3];return
+ }
+ if(m.k==='start'&&Number.isInteger(m.id)&&m.id>0&&m.id<4){
+   localID=m.id;world=null;client=new Client(localID,c);begin();return
+ }
+ if(!client)return;
+ if(m.k==='ground')client.ground(m.map);
+ if(m.k==='frame'&&client.receive(m,performance.now())){world=client.state;const me=world.players.find(o=>o.id===localID);hud(world,me);observe(world)}
+}
+async function host(){
+ const token=++gen,code=randomCode();
+ $('create').disabled=true;message('Zakládám hru…',0);
+ try{
+  const owner=await openPeer(code,msg=>{if(gen===token&&screen!=='game')leave(msg)});
+  if(token!==gen){owner.destroy();return}
+  peer=owner;room={code};page('lobby');refreshLobby();
+  owner.on('connection',conn=>{
+   if(gen!==token||screen!=='lobby'||conn.label!=='tuneler-v1'||pending.length>=6){conn.close();return}
+   const link=new Wire(conn,c=>{
+    pending=pending.filter(l=>l!==c);
+    if(token!==gen||screen!=='lobby'){c.close();return}
+    if(links.length>=count-1){c.send({k:'full'});setTimeout(()=>c.close(),400);return}
+    links.push(c);refreshLobby();audio.click()
+   },onHost,gone);
+   pending.push(link)
+  })
+ }catch(e){if(token===gen){message(e.message);$('create').disabled=false}}
+}
+async function connect(){
+ const code=$('code').value.trim().toUpperCase();
+ if(!/^[A-Z2-9]{6}$/.test(code)){message('Zadej šestimístný kód hry.');return}
+ $('connect').disabled=true;message('Navazuji přímé spojení…',0);
+ const token=++gen;room={code};
+ try{
+  const guest=await openPeer(null,msg=>{if(token===gen&&!joined)leave(msg)});
+  if(token!==gen){guest.destroy();return}
+  peer=guest;
+  wire=new Wire(dial(guest,code),()=>{},onGuest,gone)
+ }catch(e){if(token===gen){clearSession();message(e.message)}}
+}
+function begin(){
+ page('game');lastEvent=0;lastDirt=0;lastFrame=performance.now();lag=0;effects=[];paused=stopped=false;notice='';noticeUntil=0;
+ visible('overlay',false);visible('pause',true);text('notice','');text('net','');audio.startSound();
+ a.fillStyle='#160c09';a.fillRect(0,0,720,405)
+}
+function launch(rematch=false){
+ if(!readyOK){message('Načítám grafiku…');return}
+ if(kind==='guest')return;
+ if(kind==='host'&&!rematch){
+   for(let c of [...pending])c.close();
+   room=null;
+ }
+ const n=kind==='solo'?count:rematch?world.players.length:links.length+1+bots;
+ const botIDs=Array.from({length:n-1},(_,i)=>i+1).filter(id=>!links.some(c=>c.id===id));
+ world=arena(n,teams,speed,botIDs);begin();
+ links.forEach(c=>{c.ack=0;c.pong=0;c.burst=0;c.lastInput=0;c.send({k:'start',id:c.id});transmit(world,c,true)})
+}
+function overlay(on,ended=false){
+ visible('overlay',on);visible('pause',!on);
+ paused=on;release();
+ if(!on)return;
+ const title=ended?winner(world,true):kind==='solo'?'Pauza':'Herní nabídka';
+ text('result',title);
+ const info=ended?('Skóre '+world.scores.join(' : ')+(kind==='guest'?' · O odvetě rozhoduje zakladatel.':'')):
+ kind==='solo'?'Hra s boty je pozastavená.':kind==='host'?'Zápas pokračuje. Odchodem ukončíš hru všem.':'Zápas pokračuje. Po odchodu tě zastoupí bot.';
+ text('details',info);
+ visible('again',ended&&kind!=='guest');visible('resume',!ended);text('quit',ended?'Hlavní menu':'Ukončit hru')
+}
+function winner(w,end=false){
+ if(w.winner<0)return 'Remíza';
+ const me=w.players.find(p=>p.id===localID);
+ if(me.side===w.winner)return end?'Vítězství!':'Kolo je tvoje!';
+ return sides[w.winner]+(end?' vyhráli zápas':' vyhráli kolo')
+}
+function observe(w){
+ const me=w.players.find(p=>p.id===localID);if(!me)return;
+ const now=performance.now();
+ for(const e of w.events)if(e.n>lastEvent){
+  lastEvent=e.n;
+  if(!(client&&e.type==='fire'&&e.id===localID&&now-client.localFireAt<650))audio.mix(e,me);
+  effects.push({...e,born:now})
+ }
+ if(w.status==='end'&&!stopped){
+  stopped=true;const endedWorld=world;setTimeout(()=>{if(world===endedWorld&&stopped)overlay(true,true)},1360)
+ }
+}
+function tick(now,background=false){
+ if(screen!=='game')animateMenu(now);
+ const elapsed=Math.max(0,Math.min(.13,(now-lastFrame)/1000));lastFrame=now;
+ if(screen==='game'){
+  const ctrl=input();
+  if(client){
+    client.send(ctrl,now);client.predict(ctrl,elapsed,now);
+    if(ctrl.fire&&!world?.saturated&&world?.status==='play'&&now-client.localFireAt>255/world.speed){
+     const u=world.players.find(p=>p.id===localID);
+     if(u?.alive){client.localFireAt=now;audio.mix({type:'fire',x:u.x,y:u.y},u)}
+    }
+    if(!stopped&&now-client.start>11000){leave('Spojení se zakladatelem se přerušilo.');if(!background)requestAnimationFrame(tick);return}
+    text('net',stopped?'':now-client.start>1250?'Čekám na spojení…':client.rtt?Math.round(client.rtt)+' ms':'')
+  }
+  if(world){
+   if(!client&&!stopped&&!(paused&&kind==='solo')){
+    lag+=elapsed;
+    while(lag>=STEP&&world.status!=='end'){
+      world.players[0].input=ctrl;
+      for(let c of links)if(now-c.lastInput>400)world.players[c.id].input={dir:-1,fire:false};
+      step(world);lag-=STEP;
+      if(world.tick%3===0||world.status==='end')for(let c of links)transmit(world,c,world.status==='end')
+    }
+    observe(view(world,localID));
+   }
+   const p=world.players.find(o=>o.id===localID);
+   if(p){
+    effects=effects.filter(e=>now-e.born<1320);scene(a,world,p,now,effects);hud(world,p);
+    if(p.alive&&p.dig&&p.moving&&!paused&&now-lastDirt>125&&world.status==='play'){
+     audio.mix({type:'dig',x:p.x,y:p.y},p);lastDirt=now
+    }
+    const label=world.status==='round'?winner(world)+' · '+Math.ceil(world.wait):!p.alive?'Tvůj tank je vyřazený · Čekáš na další kolo':now<noticeUntil?notice:'';
+    text('notice',label);
+   }
+  }
+ }
+ if(!background)requestAnimationFrame(tick)
+}
+setInterval(()=>{if(screen==='game'&&kind!=='solo'&&performance.now()-lastFrame>95)tick(performance.now(),true)},80);
+function toggleMenu(){
+ if(screen==='game'&&!stopped&&world)overlay(!paused)
+}
+function soundIcon(){
+ const off=!audio.playingMusic();
+ $('music').classList.toggle('off',audio.musicOff||audio.muted);
+ $('music').setAttribute('aria-label',off?'Zapnout hudbu':'Vypnout hudbu');
+ $('music').setAttribute('aria-pressed',String(!off));
+ $('sound').innerHTML='<i>'+pic(audio.muted?'mute':'sound')+'</i>';
+ $('sound').setAttribute('aria-label',audio.muted?'Zapnout zvuk':'Vypnout zvuk')
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(d.action!=='music'&&d.action!=='sound'){audio.unlock();audio.click();soundIcon()}
+ if(d.count){count=+d.count;settings()}
+ if(d.teams){teams=d.teams==='1';settings()}
+ if(d.speed){speed=+d.speed;settings()}
+ switch(d.action){
+ case 'music':audio.toggleMusic();soundIcon();break;
+ case 'sound':audio.toggle();soundIcon();break;
+ case 'full':
+  if(screen==='game'&&kind==='solo'&&!document.fullscreenEnabled&&!paused&&!stopped)overlay(true);
+  await toggleDisplay();break;
+ case 'solo':case 'host':kind=d.action;page('setup');break;
+ case 'join':kind='guest';page('join');break;
+ case 'back':leave();break;
+ case 'help':page('help');break;
+ case 'create':if(kind==='solo'){if(readyOK)toggleDisplay(true);launch()}else host();break;
+ case 'connect':if(/^[A-Z2-9]{6}$/i.test($('code').value.trim()))toggleDisplay(true);connect();break;
+ case 'launch':if(readyOK)toggleDisplay(true);launch();break;
+ case 'again':launch(true);break;
+ case 'copy':
+  try{await navigator.clipboard.writeText(room.code);message('Kód je zkopírovaný.')}catch{message('Kód hry '+room.code)}break;
+ case 'resume':case 'pause':toggleMenu();break;
+ }
+});
+document.addEventListener('click',e=>{
+ if(screen!=='game'&&!e.target.closest('button')){audio.unlock();soundIcon()}
+});
+document.addEventListener('keydown',e=>{
+ if(screen!=='game'&&!e.target.closest('#music,#sound')){audio.unlock();soundIcon()}
+ if($('install').open)return;
+ if(e.code==='Escape'){
+  if(screen==='game')toggleMenu();else if(screen!=='home')leave();
+  return
+ }
+ if(screen==='join'&&e.key==='Enter'&&e.target===$('code')){$('connect').click();return}
+ if(screen!=='game'||paused||stopped)return;
+ if(['Space','Enter','ControlLeft','ControlRight','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyS','KeyW','KeyD'].includes(e.code)){
+  e.preventDefault();audio.unlock();keys.add(e.code);if(!e.repeat&&input().fire)tap()
+ }
+});
+document.addEventListener('keyup',e=>keys.delete(e.code));
+function point(e){
+ const el=$('game'),r=el.getBoundingClientRect();
+ return innerHeight>innerWidth?[e.clientY-r.top,r.right-e.clientX]:[e.clientX-r.left,e.clientY-r.top]
+}
+const game=$('game');
+function move(e){
+ if(!stick||stick.id!==e.pointerId)return;
+ const [x,y]=point(e),dx=x-stick.x,dy=y-stick.y,n=Math.hypot(dx,dy),k=Math.min(1,30/(n||1));
+ direction=n>8?angle(dx,dy):-1;
+ $('stick').firstChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)'
+}
+game.addEventListener('pointerdown',e=>{
+ if(paused||stopped||!world||e.target.closest('button'))return;
+ e.preventDefault();audio.unlock();const [x,y]=point(e);
+ game.setPointerCapture(e.pointerId);
+ if(x<game.clientWidth/2&&stick===null){
+  stick={x,y,id:e.pointerId};
+  $('stick').style.cssText='left:'+x+'px;top:'+y+'px;bottom:auto;transform:translate(-50%,-50%)';move(e)
+ }else if(x>=game.clientWidth/2&&fireId===null){
+  fireId=e.pointerId;tap();$('fire').classList.add('down')
+ }
+});
+game.addEventListener('pointermove',move);
+for(let name of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(name,e=>{
+ if(stick?.id===e.pointerId){stick=null;direction=-1;$('stick').removeAttribute('style');$('stick').firstChild.style.transform=''}
+ if(e.pointerId===fireId){fireId=null;$('fire').classList.remove('down')}
+});
+addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{
+ audio.menu(screen!=='game',document.hidden);soundIcon();
+ release();
+ if(document.hidden&&kind==='solo'&&screen==='game'&&!stopped)overlay(true)
+});
+addEventListener('resize',()=>{release();if(screen!=='game')drawMenu()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+audio.menu(true,document.hidden);soundIcon();drawMenu();requestAnimationFrame(tick);
+ready.then(()=>{readyOK=true;drawMenu()}).catch(()=>message('Grafiku se nepodařilo načíst. Obnov stránku.',0));

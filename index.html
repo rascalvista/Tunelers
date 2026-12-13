@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tuneler Online</title>
+<meta name="theme-color" content="#150c09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tuneler">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="stylesheet" href="game/type.css">
+<link rel="stylesheet" href="game/style.css">
+<link rel="preload" href="atlas.png" as="image">
+</head>
+<body>
+<div id="app">
+<canvas id="wall" aria-hidden="true"></canvas>
+<main id="menu">
+<header><canvas id="logo" role="img" aria-label="Tuneler"></canvas><div class="sub">ONLINE</div></header>
+<div id="home" class="view">
+<button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
+<button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
+<button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
+<button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
+</div>
+<div class="view" id="setup" hidden>
+<h1 id="modeTitle">Hra s boty</h1>
+<div id="settings">
+<div class="label">Hráči</div>
+<div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button></div>
+<div class="choices" id="modes"><button data-teams="0">Každý sám</button><button data-teams="1">2 proti 2</button></div>
+<div class="label">Rychlost hry</div>
+<div class="choices" id="speed"><button data-speed="0">Pomalu</button><button data-speed="1">Normální</button><button data-speed="2">Rychle</button><button data-speed="3">Supra</button></div>
+</div>
+<button class="block amber" id="create" data-action="create"></button>
+<button class="back" data-action="back">Zpět</button>
+</div>
+<div class="view" id="join" hidden>
+<h1>Připojit se</h1>
+<label for="code">Kód od zakladatele</label>
+<input id="code" maxlength="6" placeholder="− − − − − −" autocapitalize="characters" autocomplete="off" spellcheck="false">
+<button class="block green" id="connect" data-action="connect">Připojit se</button>
+<button class="back" data-action="back">Zpět</button>
+</div>
+<div class="view" id="lobby" hidden>
+<h1>Herní místnost</h1>
+<button id="roomcode" data-action="copy" aria-label="Kopírovat kód"></button>
+<div id="format"></div>
+<div id="roster"></div>
+<button id="launch" class="block amber" data-action="launch">Spustit hru</button>
+<button class="back" data-action="back">Opustit místnost</button>
+</div>
+<div class="view" id="help" hidden>
+<h1>Jak se hraje</h1>
+<div class="guide">
+<p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
+<p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
+<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Spoluhráče nezraníš.</p>
+<p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
+</div><button class="block amber" data-action="back">Rozumím</button>
+</div>
+<div id="message" aria-live="polite"></div>
+</main>
+<div id="game" hidden>
+<div id="field"><canvas id="screen" width="720" height="405" aria-label="Pohled tvého tanku na podzemí"></canvas>
+<div id="hud"><div class="meter" id="health"><i data-pic="shield"></i><div></div></div><div id="score"></div><div class="meter" id="energy"><div></div><i data-pic="bolt"></i></div></div>
+</div>
+<div id="touch"><div id="stick"><div></div></div><div id="fire"><i data-pic="hit"></i></div></div>
+<div id="net"></div><div id="notice"></div>
+<div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div>
+<button class="block amber" data-action="resume" id="resume">Pokračovat</button>
+<button class="block blue" data-action="again" id="again">Odveta</button>
+<button class="back" data-action="back" id="quit">Ukončit hru</button></div></div>
+</div>
+<div id="tools">
+<button id="music" data-action="music" aria-label="Hudba"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h4V2h6v10h-1v1h-3v-1h-1v-2h1V9h2V5H9v1H7v8H6v1H3v-1H2v-2h1v-1h2z"/></svg></i></button>
+<button id="sound" data-action="sound" aria-label="Zvuk"></button>
+<button id="full" data-action="full" aria-label="Celá obrazovka"><i data-pic="full"></i></button>
+<button id="pause" data-action="pause" aria-label="Herní nabídka" hidden><i data-pic="pause"></i></button>
+</div>
+</div>
+<dialog id="install" aria-labelledby="installTitle">
+<h1 id="installTitle">Hra bez lišt</h1>
+<p id="installText"></p>
+<form method="dialog"><button class="block amber">Rozumím</button></form>
+</dialog>
+<script type="module" src="game/main.js"></script>
+</body></html>

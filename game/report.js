@@ -1,4 +1,4 @@
-import {W,H,paint} from './engine.js?v=1.0.2';
+import {W,H,paint} from './engine.js?v=1.0.4';
 export function report(w){
  if(w.status!=='end')throw Error('Zápas ještě běží');
  const runs=[];

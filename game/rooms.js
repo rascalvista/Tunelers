@@ -8,7 +8,7 @@ const noRoom='Hra není otevřená. Zkontroluj kód a verzi hry.';
 const noLink='Přímé spojení se nezdařilo. Zkus stejnou Wi-Fi nebo jinou síť.';
 export async function openPeer(code,failed){
  if(!globalThis.RTCPeerConnection)throw Error('Pro online hru je potřeba prohlížeč s WebRTC.');
- await import('./peerjs.min.js?v=1.0.2');
+ await import('./peerjs.min.js?v=1.0.4');
  return new Promise((resolve,reject)=>{
   const peer=new window.Peer(code?roomId(code):undefined,{secure:true,debug:0});
   let connected=false,finished=false;

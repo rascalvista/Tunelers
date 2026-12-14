@@ -6,7 +6,7 @@ export function prepareIntro(side=0,mark=0){
  if(films.has(key))return films.get(key);
  const film=document.createElement('video');
  film.muted=true;film.playsInline=true;film.preload='auto';
- film.src=new URL('./hangar-'+key+'.mp4?v=1.0.2',import.meta.url).href;
+ film.src=new URL('./hangar-'+key+'.mp4?v=1.0.4',import.meta.url).href;
  films.set(key,film);film.load();return film
 }
 let previousFilm,previousTime=-1;

@@ -403,8 +403,8 @@ export function view(w,id){
   shots:w.shots.filter(visible).map(s=>({...s})),events:w.events.filter(e=>inside(p,e)),bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }
 // Encode just the dug runs in the player's viewport plus a small movement margin.
-export function patch(w,id){
- let p=camera(w,id),x=Math.max(0,Math.floor(p.x)-145),y=Math.max(0,Math.floor(p.y)-92);
+export function patch(w,id,p=camera(w,id)){
+ let x=Math.max(0,Math.floor(p.x)-145),y=Math.max(0,Math.floor(p.y)-92);
  let right=Math.min(W,x+290),bottom=Math.min(H,y+184),a=[];
  for(let j=y;j<bottom;j++){
    let row=j*W;

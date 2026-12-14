@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.2';
-import {report,color,drawReport} from './report.js?v=1.0.2';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.2';
-import {ready,scene} from './art.js?v=1.0.2';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.2';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.2';
-import {transmit,Client} from './network.js?v=1.0.2';
-import * as audio from './audio.js?v=1.0.2';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.4';
+import {report,color,drawReport} from './report.js?v=1.0.4';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.4';
+import {ready,scene} from './art.js?v=1.0.4';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.4';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.4';
+import {transmit,Client} from './network.js?v=1.0.4';
+import * as audio from './audio.js?v=1.0.4';
 
-import {setupDisplay} from './display.js?v=1.0.2';
+import {setupDisplay} from './display.js?v=1.0.4';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
@@ -159,7 +159,7 @@ function onHost(c,m){
  if(m.k==='watch'&&world&&!world.players[c.id].alive&&Number.isInteger(m.id)&&world.players[m.id]?.alive){world.players[c.id].watch=m.id;return}
  if(m.k==='part'&&world?.status==='end'&&m.seed===world.seed&&m.i===c.part&&++c.part<pieces.length){sendPart(c);return}
  if(m.k!=='input'||!world||!Number.isInteger(m.n)||m.n<=(c.ack||0)||!Number.isInteger(m.dir)||m.dir< -1||m.dir>7||!Number.isFinite(m.time))return;
- c.ack=m.n;c.pong=m.time;c.lastInput=performance.now();
+ c.ack=m.n;c.inputTick=world.tick;c.pong=m.time;c.lastInput=performance.now();
  const p=world.players[c.id];if(p){p.input={dir:m.dir,fire:m.fire===true};if(Number.isSafeInteger(m.burst)&&m.burst>(c.burst||0)){c.burst=m.burst;p.tap=true}}
 }
 function onGuest(c,m){
@@ -307,7 +307,8 @@ function tick(now,background=false){
    }
    const p=world.players.find(o=>o.id===localID);
    if(p){
-    effects=effects.filter(e=>now-e.born<1320);const eye=focus(world);scene(a,world,eye,now,effects);hud(world,eye);
+    effects=effects.filter(e=>now-e.born<1320);const display=client?client.displayWorld():world;
+    const eye=focus(display);scene(a,display,eye,now,effects);hud(world,eye);
     if(p.alive)wanted=null;
     visible('watch',!p.alive&&eye.alive&&!paused&&!stopped);
     text('watch','Sleduješ '+eye.name+'  ›');

@@ -4,7 +4,9 @@ const tracks=new Map();
 const keyFor=game=>game?'tn-game-track':'tn-menu-track';
 export function selection(game){
  const index=Number(localStorage.getItem(keyFor(game)));
- return [1,2].includes(index)?index:0
+ // The default pair is Slévárna in the menu and Noční hlídka in the arena.
+ // A stored choice still wins for returning players.
+ return [0,1,2].includes(index)?index:2
 }
 export function selectTrack(game,index){
  localStorage.setItem(keyFor(game),String(index));
@@ -83,15 +85,11 @@ export function mix(e,me){
   case 'fire':note(550,85,.145,.38*v,x,'sawtooth');note(0,0,.11,.57*v,x,'noise');break;
   case 'out':note(0,0,.84,2*v,x,'noise');note(115,24,.6,.87*v,x,'sawtooth');break;
   case 'hit':note(185,32,.21,.6*v,x);note(0,0,.2,.9*v,x,'noise');break;
-  case 'soil':case 'dig':note(0,0,.115,(e.type==='soil'?.51:.23)*v,x,'noise');break;
-  case 'stone':note(1300,360,.15,.23*v,x,'triangle');break;
+  case 'dig':note(0,0,.075,.05*v,x,'noise');break;
  }
 }
-
-export function introCue(cue){
- if(cue===1){note(184,52,.12,.53,0,'noise');note(89,45,.22,.38,0,'triangle');note(312,103,.063,.17,0,'square',.18)}
- if(cue===2){
-  for(let i=0;i<4;i++)note(43+i*4,32+i*3,.13,.22,0,'sawtooth',i*.09);
-  note(39,58,.93,.28,0,'triangle',.29)
- }
+export function introCue(shot){
+ if(shot===1)note(76,51,.5,.2,0,'sawtooth');
+ if(shot===2)note(0,0,.55,.15,0,'noise');
+ if(shot===3)note(115,350,.16,.18,0,'square')
 }

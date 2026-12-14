@@ -410,6 +410,8 @@ function updateClues(w){
    p.pulse=null;
    continue
   }
+  // Give players a minute to explore fresh ground before counting silence.
+  if(w.round===1 && w.tick<=60/STEP)continue;
   if(++p.quiet>=25/STEP){
    p.quiet=0;
    p.pulse={tick:w.tick,d:angle(nearest.x-p.x,nearest.y-p.y)}

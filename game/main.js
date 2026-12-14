@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.5';
-import {report,color,drawReport} from './report.js?v=1.0.5';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.5';
-import {ready,scene} from './art.js?v=1.0.5';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.5';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.5';
-import {transmit,Client} from './network.js?v=1.0.5';
-import * as audio from './audio.js?v=1.0.5';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.6';
+import {report,color,drawReport} from './report.js?v=1.0.6';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.6';
+import {ready,scene} from './art.js?v=1.0.6';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.6';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.6';
+import {transmit,Client} from './network.js?v=1.0.6';
+import * as audio from './audio.js?v=1.0.6';
 
-import {setupDisplay} from './display.js?v=1.0.5';
+import {setupDisplay} from './display.js?v=1.0.6';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
@@ -329,6 +329,12 @@ setInterval(()=>{if(screen==='game'&&kind!=='solo'&&performance.now()-lastFrame>
 function toggleMenu(){
  if(screen==='game'&&!stopped&&world&&introAt===null)overlay(!paused)
 }
+function showSelections(){
+ for(const button of document.querySelectorAll('[data-track]')){
+  const id=Number(button.dataset.track);
+  button.setAttribute('aria-pressed',String(audio.selection(id>=3)===id%3))
+ }
+}
 function soundIcon(){
  const off=!audio.playingMusic();
  $('music').classList.toggle('off',audio.musicOff||audio.muted);
@@ -341,6 +347,11 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
  const d=b.dataset;
+ if(d.track!==undefined){
+  const id=Number(d.track);
+  audio.selectTrack(id>=3,id%3);
+  showSelections();soundIcon();return
+ }
  if(d.action!=='music'&&d.action!=='sound'){audio.unlock();audio.click();soundIcon()}
  if(d.dm){dm=d.dm==='1';settings()}
  if(d.count){count=+d.count;settings()}
@@ -360,6 +371,7 @@ document.addEventListener('click',async e=>{
  case 'solo':case 'host':kind=d.action;page('setup');break;
  case 'join':kind='guest';page('join');break;
  case 'back':leave();break;
+ case 'scores':showSelections();page('scores');break;
  case 'help':page('help');break;
  case 'create':if(kind==='solo'){if(readyOK)toggleDisplay(true);launch()}else host();break;
  case 'connect':if(/^[A-Z2-9]{6}$/i.test($('code').value.trim()))toggleDisplay(true);connect();break;

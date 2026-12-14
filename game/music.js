@@ -1,8 +1,8 @@
-// Both scores use a descending E–D–B motif. Render once per audio context.
+// Each arrangement has sixteen bars. Steps are sixteenth notes.
 export const rate=24000;
 const tau=2*Math.PI;
-export function renderMarch(game=false){
- const step=game?4500:3000;
+export function renderMarch(game=false,choice=0){
+ const step=(game?[4500,5000,4000]:[3000,2500,3600])[choice];
  const mix=new Float32Array(256*step);
  let seed=132;
  function play(start,length,key,gain,voice){
@@ -23,6 +23,9 @@ export function renderMarch(game=false){
     const chord=Math.sin(phase)+.78*Math.sin(phase*1.501)+.4*Math.sin(phase*2.004);
     filtered+=.54*(Math.tanh(3*chord)-filtered);
     sample=filtered*Math.exp(-1.6*u)
+   }else if(voice==='brass'){
+    const swell=Math.min(1,t*21,(1-u)*3);
+    sample=swell*(Math.sin(phase)+.36*Math.sin(phase*2.003)+.21*Math.sin(phase*3))
    }else if(voice==='pad'){
     sample=(Math.sin(phase)+Math.sin(phase*1.004)+.55*Math.sin(phase*1.5))*.4*Math.sin(Math.PI*u)
    }else if(voice==='bell'){
@@ -33,8 +36,76 @@ export function renderMarch(game=false){
    mix[(start*step+i)%mix.length]+=gain*sample*Math.min(1,i/42,(n-i)/320)
   }
  }
+ function convoy(bar){
+  const at=16*bar;
+  const root=[26,26,29,25,26,31,29,24,34,31,26,26,34,36,33,25][bar];
+  const pattern=bar%2?[0,1,4,7,8,10,12,15]:[0,3,4,6,8,9,12,14];
+  for(const beat of pattern){
+   const key=root+(beat===7?7:beat===14?3:0);
+   play(at+beat,beat%4===0?1.8:.76,key+12,.35,'riff');
+   play(at+beat,1.45,key,.37,'bass')
+  }
+  for(const beat of [0,3,6,8,10,14])play(at+beat,2,0,.52,'kick');
+  for(const beat of [4,12])play(at+beat,2,0,.46,'snare');
+  for(let i=0;i<16;i+=2)play(at+i,.84,0,.1,'hat');
+  if(bar%4===3)for(const beat of [9,11,13,14,15])play(at+beat,.9,0,.25,'snare');
+  if(bar>=4){
+   const call=bar%2?[57,53,52,49]:[50,57,60,62];
+   call.forEach((key,i)=>play(at+[0,3,6,12][i],3.7,key,.21,'brass'))
+  }
+ }
+ function foundry(bar){
+  const at=bar*16;
+  const root=[30,30,30,31,30,33,35,28,26,26,28,28,30,33,31,31][bar];
+  for(const beat of [0,2,5,8,11,13]){
+   play(at+beat,2,root+(beat===5?12:0),.44,'bass');
+   if(beat!==2)play(at+beat,beat===0?4:1.6,root+12,.32,'riff')
+  }
+  for(const beat of [0,5,8,11,13])play(at+beat,2,0,.61,'kick');
+  play(at+8,3,0,.46,'snare');
+  for(const beat of [2,6,10,14])play(at+beat,1.2,0,.145,'hat');
+  if(bar%4===3)for(let beat=12;beat<16;beat++)play(at+beat,.95,0,.27,'snare');
+  if(bar<8 || bar>=12){
+   play(at,7,root+19,.24,'brass');
+   play(at+11,4,root+24,.19,'brass')
+  }else play(at,17,root+12,.31,'pad')
+ }
+ function shaft(bar){
+  const at=bar*16;
+  const root=[26,26,29,24,26,26,22,24,31,31,29,24,26,22,25,25][bar];
+  play(at,22,root+12,.22,'pad');
+  play(at,7,root,.31,'bass');
+  play(at+10,5,root+7,.18,'bass');
+  for(const beat of [0,3])play(at+beat,3,0,beat?.14:.29,'kick');
+  if(bar%2===1)play(at+12,3,0,.075,'snare');
+  if(bar%4===0 || bar===14){
+   const phrase=bar===8?[62,60,57,55]:[57,53,52,50];
+   phrase.forEach((key,i)=>{
+    play(at+i*5,9,key,.105,'bell');
+    play(at+i*5+3,10,key,.032,'bell')
+   })
+  }
+ }
+ function patrol(bar){
+  const at=bar*16;
+  const root=[33,33,28,28,29,29,26,28,33,31,29,28,26,26,28,32][bar];
+  for(const beat of [0,3,6,10,12]){
+   play(at+beat,2.7,root+(beat===6?7:0),.235,'bass')
+  }
+  for(const beat of [0,10])play(at+beat,2,0,.24,'kick');
+  for(const beat of [2,6,10,14])play(at+beat,.6,0,.04,'hat');
+  play(at+8,2,0,.095,'snare');
+  if(bar%4===3)for(const beat of [13,14,15])play(at+beat,.85,0,.05,'snare');
+  if(bar%2===0)play(at,28,root+12,.15,'pad');
+  if(bar>=4 && bar%2===1){
+   play(at,8,root+19,.084,'brass');
+   play(at+8,6,root+12,.068,'brass')
+  }
+ }
  const roots=[28,28,31,26,28,28,24,26,24,26,28,31,24,26,23,23];
  roots.forEach((root,bar)=>{
+  if(choice===1)return game?shaft(bar):convoy(bar);
+  if(choice===2)return game?patrol(bar):foundry(bar);
   const at=16*bar;
   if(game){
    play(at,20,root+12,.17,'pad');

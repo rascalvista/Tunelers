@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="game/type.css?v=1.0.5">
-<link rel="stylesheet" href="game/style.css?v=1.0.5">
+<link rel="stylesheet" href="game/type.css?v=1.0.6">
+<link rel="stylesheet" href="game/style.css?v=1.0.6">
 <link rel="preload" href="atlas.png" as="image">
 </head>
 <body>
@@ -21,11 +21,29 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tuneler"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
-<small id="release" data-version="1.0.5">Verze 1.0.5</small>
+<small id="release" data-version="1.0.6">Verze 1.0.6</small>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
-<button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
+<div class="extras"><button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
+<button class="help" data-action="scores">♫ Hudba</button></div>
+</div>
+<div class="view" id="scores" hidden>
+<h1>Hudba</h1>
+<div class="albums">
+<section><h2>V menu</h2>
+<button data-track="0">Železný pochod</button>
+<button data-track="1">Konvoj</button>
+<button data-track="2">Slévárna</button>
+</section>
+<section><h2>Ve hře</h2>
+<button data-track="3">Pod povrchem</button>
+<button data-track="4">Hluboká šachta</button>
+<button data-track="5">Noční hlídka</button>
+</section>
+</div>
+<span>Výběrem skladbu přehraješ a uložíš.</span>
+<button class="block amber" data-action="back">Zpět</button>
 </div>
 <div class="view" id="setup" hidden>
 <h1 id="modeTitle">Hra s boty</h1>
@@ -95,5 +113,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js?v=1.0.5"></script>
+<script type="module" src="game/main.js?v=1.0.6"></script>
 </body></html>

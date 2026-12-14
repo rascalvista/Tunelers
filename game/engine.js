@@ -72,26 +72,28 @@ export function advance(w,p,d,fire,dt) {
  }
  if(!p.moving)p.dig=false;
 }
-export function carve(g,x,y,r=10.7,rocks=[],bases=[]){
+export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner){
  let changed=false;
  for(let j=Math.max(EDGE,Math.ceil(y-r));j<=Math.min(H-1-EDGE,y+r);j++){
    let span=Math.sqrt(r*r-(y-j)**2);
    for(let i=Math.max(EDGE,Math.ceil(x-span));i<=Math.min(W-1-EDGE,x+span);i++){
-     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;changed=true}
+     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;if(owners&&owner){owners[n]=owner.id+1;owner.dug++}changed=true}
    }
  }
  return changed;
 }
-export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.random()*1e7)){
- const w={seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
+export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.random()*1e7),limit=0,labels=[]){
+ if(limit)teams=false;
+ const spacing=rand(count===2?360:250,count===2?520:355);
+ const w={limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
   scores:Array(teams&&count===4?2:count).fill(0),round:1,status:'play',wait:0,winner:-1,rev:1,serial:0};
  for(let i=0;i<count;i++){
   let b,attempts=0;
   do{b={id:i,x:Math.floor(rand(90,W-90)),y:Math.floor(rand(92,H-92)),side:w.teams?i>>1:i,mark:w.teams?i%2:0};attempts++}
-  while(w.bases.some(u=>dist(b,u)<Math.max(300,(count===2?580:425)-Math.floor(attempts/35)*20)));
-  w.bases.push(b);
+  while(w.bases.some(u=>dist(b,u)<Math.max(240,spacing-Math.floor(attempts/35)*20)));
+  b.neutral=!!limit;w.bases.push(b);
   for(let dy=-35;dy<=35;dy++)for(let dx=-35;dx<=35;dx++)if(!wall(dx,dy))w.g[(b.y+dy)*W+b.x+dx]=1;
-  w.players.push({id:i,side:b.side,mark:b.mark,bot:bots.includes(i)});
+  w.players.push({id:i,side:b.side,mark:b.mark,name:labels[i]||((bots.includes(i)?"Bot ":"Hráč ")+(i+1)),kills:0,deaths:0,dug:0,bot:bots.includes(i)});
  }
  // Irregular chains separated by diggable soil. Leave a safety zone around every base.
  for(let i=0;i<19;i++){
@@ -112,16 +114,16 @@ export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.r
 }
 function reset(w){
  w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
- for(const p of w.players){
-  const b=w.bases[p.id];
-  Object.assign(p,{x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
- }
+ for(const p of w.players)spawn(p,w.bases[p.id]);
+}
+function spawn(p,b){
+  Object.assign(p,{watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
 function ai(w,p){
  const b=p.brain,t=w.clock;
  if(t<b.at)return;
  b.at=t+rand(.11,.23);
- const home=w.bases[p.id];
+ const home=w.limit?w.bases.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b):w.bases[p.id];
  let enemy=w.players.filter(e=>e.side!==p.side&&e.alive&&inside(p,e)).sort((a,c)=>dist(a,p)-dist(c,p))[0];
  if(enemy&&!b.contact){b.react=t+rand(.22,.48);b.contact=true}
  if(!enemy)b.contact=false;
@@ -182,10 +184,11 @@ function ai(w,p){
  p.input={dir:d,fire};
 }
 function event(w,type,x,y,id){w.events.push({n:++w.serial,type,x:x|0,y:y|0,id,t:w.tick})}
-function dig(w,x,y,r){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases))w.rev++}
+function dig(w,x,y,r,owner){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner))w.rev++}
 function out(w,p){
  if(!p.alive)return;
- w.craters.push({x:Math.round(p.x),y:Math.round(p.y)});
+ p.deaths++;p.died=w.tick;
+ w.craters.push({id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
  // Cut branching, tapering channels along the same paths used by the sparks.
  const rays=[];
  dig(w,p.x,p.y,21);
@@ -222,14 +225,20 @@ export function step(w){
  const dt=STEP*w.speed;w.clock+=dt;
  while(w.events.length&&w.events[0].t<w.tick-18)w.events.shift();
  for(const p of w.players){
-   if(!p.alive)continue;
+   if(!p.alive){
+     if(w.limit&&w.tick-p.died>=210){
+       const free=w.bases.filter(b=>!w.players.some(o=>o.alive&&dist(o,b)<20));
+       spawn(p,free[Math.floor(Math.random()*free.length)]);p.shield=w.tick+60;
+     }
+     continue;
+   }
    if(p.bot)ai(w,p);
    const dir=p.input.dir,fire=(p.input.fire||p.tap)&&w.shots.filter(s=>s.owner===p.id).length<MAX_SHOTS;p.tap=false;
    advance(w,p,dir,fire,dt);
-   if(p.moving)dig(w,p.x,p.y,10.7);
+   if(p.moving)dig(w,p.x,p.y,10.7,p);
    p.cool-=dt;
    if(fire&&p.cool<=0){
-    p.cool=.255;p.power-=.83*DRAIN;
+    p.shield=0;p.cool=.255;p.power-=.83*DRAIN;
     const [vx,vy]=dirs[p.d];
     w.shots.push({x:p.x,y:p.y,d:p.d,owner:p.id,age:0});
     event(w,'fire',p.x,p.y,p.id);w.events.at(-1).d=p.d;
@@ -238,11 +247,12 @@ export function step(w){
    const base=w.bases.find(b=>nearBase(p,b));
    if(base){
     p.power=Math.min(100,p.power+dt*26);
-    if(base.id===p.id)p.hp=Math.min(100,p.hp+dt*16)
+    if(w.limit||base.id===p.id)p.hp=Math.min(100,p.hp+dt*16)
    }
    if(p.power<=0){p.power=0;out(w,p)}
  }
  w.shots=w.shots.filter(s=>{
+   if(w.status==='end')return false;
    let owner=w.players[s.owner];
    // Sweep the barrel on frame one so a wall touching the hull still blocks fire.
    const travel=s.age===0?MUZZLE:dt*174;
@@ -254,13 +264,18 @@ export function step(w){
     if(!fits(w,s.x,s.y,1)){event(w,'stone',s.x,s.y,s.owner);return false}
     const target=w.players.find(p=>p.alive&&p.side!==owner.side&&dist(p,s)<8);
     if(target){
+      if(target.shield>w.tick)return false;
       target.hp=Math.max(0,target.hp-20);event(w,'hit',s.x,s.y,target.id);
-      if(!target.hp)out(w,target);return false;
+      if(!target.hp){
+        out(w,target);owner.kills++;
+        if(w.limit&&++w.scores[owner.side]>=w.limit){w.winner=owner.side;w.status='end'}
+      }return false;
     }
-    if(!carved(w.g,s.x,s.y)){dig(w,s.x,s.y,5);event(w,'soil',s.x,s.y,s.owner);return false}
+    if(!carved(w.g,s.x,s.y)){dig(w,s.x,s.y,5,owner);event(w,'soil',s.x,s.y,s.owner);return false}
    }
    return true;
  });
+ if(w.limit)return;
  const left=new Set(w.players.filter(p=>p.alive).map(p=>p.side));
  if(left.size<=1){
    w.winner=left.size?[...left][0]:-1;
@@ -268,15 +283,20 @@ export function step(w){
    w.status=w.scores[w.winner]>=3?'end':'round';w.wait=3.2;
  }
 }
+export function camera(w,id){
+ const me=w.players[id];
+ if(me.alive||w.tick-me.died<60||w.status!=='play')return me;
+ return w.players.find(p=>p.alive&&p.id===me.watch)||w.players.find(p=>p.alive&&p.side===me.side)||w.players.find(p=>p.alive)||me
+}
 export function view(w,id){
- const p=w.players[id],visible=o=>inside(p,o,10);
- return {saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
-  alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o===p||o.alive&&visible(o)).map(({id,side,mark,x,y,d,alive,power,hp,moving,dig})=>({id,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
+ const p=camera(w,id),visible=o=>inside(p,o,10);
+ return {limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+  alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig})=>({id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
   shots:w.shots.filter(visible).map(s=>({...s})),events:w.events.filter(e=>inside(p,e)),bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }
 // Encode just the dug runs in the player's viewport plus a small movement margin.
 export function patch(w,id){
- let p=w.players[id],x=Math.max(0,Math.floor(p.x)-145),y=Math.max(0,Math.floor(p.y)-92);
+ let p=camera(w,id),x=Math.max(0,Math.floor(p.x)-145),y=Math.max(0,Math.floor(p.y)-92);
  let right=Math.min(W,x+290),bottom=Math.min(H,y+184),a=[];
  for(let j=y;j<bottom;j++){
    let row=j*W;

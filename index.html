@@ -28,7 +28,9 @@
 </div>
 <div class="view" id="setup" hidden>
 <h1 id="modeTitle">Hra s boty</h1>
-<div id="settings">
+<div id="settings"><label class="nickname">Tvoje jméno <input id="nick" maxlength="14" placeholder="Hráč" autocomplete="nickname"></label>
+<div class="choices"><button data-dm="0">Na 3 výhry</button><button data-dm="1">Deathmatch</button></div>
+<label id="limitRow" hidden>Fraglimit <select id="limit"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option></select></label>
 <div class="label">Hráči</div>
 <div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button></div>
 <div class="choices" id="modes"><button data-teams="0">Každý sám</button><button data-teams="1">2 proti 2</button></div>
@@ -39,7 +41,7 @@
 <button class="back" data-action="back">Zpět</button>
 </div>
 <div class="view" id="join" hidden>
-<h1>Připojit se</h1>
+<h1>Připojit se</h1><label class="nickname">Tvoje jméno <input id="guestNick" maxlength="14" placeholder="Hráč" autocomplete="nickname"></label>
 <label for="code">Kód od zakladatele</label>
 <input id="code" maxlength="6" placeholder="− − − − − −" autocapitalize="characters" autocomplete="off" spellcheck="false">
 <button class="block green" id="connect" data-action="connect">Připojit se</button>
@@ -57,6 +59,7 @@
 <h1>Jak se hraje</h1>
 <div class="guide">
 <p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
+<p><b>Deathmatch</b> Každý sám. Za zničený tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
 <p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
 <p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Spoluhráče nezraníš.</p>
 <p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
@@ -70,7 +73,9 @@
 </div>
 <div id="touch"><div id="stick"><div></div></div><div id="fire"><i data-pic="hit"></i></div></div>
 <div id="net"></div><div id="notice"></div>
-<div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div>
+<button hidden id="watch" data-action="watch"></button>
+<button hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span>Číslo = poslední pozice · × = zničení · Barva = vykutané chodby</span><b>Výsledky ›</b></button>
+<div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div><table hidden id="stats"></table><button hidden id="backMap" data-action="map">‹ Celá mapa</button>
 <button class="block amber" data-action="resume" id="resume">Pokračovat</button>
 <button class="block blue" data-action="again" id="again">Odveta</button>
 <button class="back" data-action="back" id="quit">Ukončit hru</button></div></div>

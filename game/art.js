@@ -123,7 +123,7 @@ function stone(a,x,y,r,n){
 }
 function base(a,x,y,b){
  a.save();a.translate(x,y);
- const col=paint[b.side];
+ const col=b.neutral?'#bcbec7':paint[b.side];
  a.fillStyle='#10101b';a.fillRect(-30,-30,60,60);
  a.fillStyle=col+'24';a.fillRect(-30,-30,60,60);
  a.strokeStyle=col+'60';a.lineWidth=.5;a.strokeRect(-27,-27,54,54);
@@ -204,6 +204,11 @@ export function scene(a,w,p,t,effects){
  for(let o of w.players)if(o.alive){
    let u=(o.x-x)*3,v=(o.y-y)*3;
    tank(a,u,v,o.side,o.mark,o.d,56,o.moving,t);
+   if(o.shield>w.tick){a.strokeStyle='#fff4c0';a.lineWidth=2;a.strokeRect(u-29,v-29,58,58)}
+   if(o.name&&o.id!==p.id&&u>0&&u<720&&v>0&&v<405){
+     a.save();a.font='21px "Jersey 10"';a.textAlign='center';a.lineWidth=4;a.strokeStyle='#120b08';a.fillStyle='#fff2cf';
+     a.strokeText(o.name,u,v-33);a.fillText(o.name,u,v-33);a.restore()
+   }
    if(o.dig&&o.moving){
     let [dx,dy]=dirs[o.d];
     for(let i=0;i<12;i++){

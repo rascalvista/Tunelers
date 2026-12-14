@@ -157,3 +157,28 @@ html,body{height:100%;overscroll-behavior:none}
  #app:not(.play):before{background:radial-gradient(ellipse 77% 36% at 50% 51%,#100907ec 10%,#100806af 68%,transparent 100%)}
  #menu:not(.small) header{margin-bottom:clamp(20px,5vh,40px)}
 }
+#menu.small{overflow:auto;justify-content:safe center}
+#menu.small .view,#menu.small header{flex-shrink:0}
+.nickname,#limitRow{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px;font-size:21px;color:#ffdfaa}
+.nickname input,#limit{color:#fff3dc;background:#241710;border:2px solid #986539;padding:3px 8px;font:inherit;width:55%;min-width:0;text-align:center;user-select:text;-webkit-user-select:text}
+#limit{width:82px}
+#watch{position:absolute;bottom:15%;background:#20150fef;color:#ffdb8d;padding:8px 14px;border:2px solid #c48641;font-size:22px}
+#score[data-goal]::after{content:attr(data-goal);color:#ffc45a;white-space:pre}
+#atlas{position:absolute;inset:0;background:#160e0a;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1cqh;color:#f5dbbd;font-size:clamp(14px,3.8cqh,26px);padding:0 2cqw;line-height:1}
+#atlas strong,#atlas b,#backMap{color:#ffc355;font-size:1.22em}
+#overview{width:min(94cqw,123cqh);height:auto;box-shadow:0 0 0 2px #a97647}
+#legend{display:flex;gap:2cqw;max-width:96cqw}
+#legend span,#stats td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22cqw}
+#stats{width:100%;border-collapse:collapse;font-size:clamp(16px,4.7cqh,23px)}
+#stats td{padding:.45cqh 4px;border-bottom:1px solid #66452e}
+#stats td:first-child{text-align:left}
+#stats tr:first-child{color:#ffce76}
+#panel:has(#stats:not([hidden])){width:min(83cqw,540px);gap:1cqh;padding:2cqh}
+#backMap{font-size:20px}
+#app:has(#atlas:not([hidden])) #tools,#app:has(#stats:not([hidden])) #tools{display:none}
+@container(max-height:400px){
+ #panel:has(#stats:not([hidden])) h1{font-size:22px}
+ #panel:has(#stats:not([hidden])) button{min-height:0;height:10cqh;font-size:18px;padding:0}
+ #details{font-size:16px}
+}
+@media(max-height:470px){.nickname,#limitRow{margin:2px 0;font-size:18px}#setup .label{margin:2px 0}}

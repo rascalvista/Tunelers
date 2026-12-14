@@ -183,3 +183,35 @@ test('Navedení funguje i v hlíně a při delších snímcích síťového klie
   assert.ok(p.y>b.y-22)
  }
 })
+
+import {report} from '../game/report.js';
+test('Deathmatch: čas návratu ve všech rychlostech, obsazené základny, kamera a vybití',()=>{
+ for(let speed=0;speed<4;speed++){
+  const w=arena(4,true,speed,[],91,3,['Zdeněk']),p=w.players[0];
+  assert.ok(!w.teams&&w.bases.every(b=>b.neutral));
+  p.watch=2;assert.equal(view(w,0).focus,0);
+  p.power=-10;step(w);assert.equal(p.deaths,1);
+  for(let i=0;i<209;i++)step(w);
+  assert.ok(!p.alive);assert.equal(view(w,0).focus,2);
+  assert.equal(view(w,0).players.find(v=>v.id===0).name,'Zdeněk');
+  assert.equal(w.scores.reduce((a,b)=>a+b),0);
+  step(w);assert.ok(p.alive&&p.shield>w.tick&&p.hp===100);
+  assert.equal(p.x,w.bases[0].x);assert.equal(view(w,0).focus,0);
+ }
+});
+test('Fraglimit a úplná mapa s prvním autorem každého vykutaného bodu',()=>{
+ const w=arena(2,false,1,[],42,1),[p,q]=w.players;
+ assert.throws(()=>report(w));
+ w.rocks=[];w.bases=[];w.g.fill(0);
+ Object.assign(p,{x:300,y:300,input:{dir:0,fire:false}});
+ Object.assign(q,{x:400,y:300,hp:20});
+ w.shots.push({x:396,y:300,d:0,owner:0,age:1});
+ step(w);assert.equal(w.status,'end');assert.equal(w.winner,0);
+ assert.equal(p.kills,1);assert.equal(q.deaths,1);assert.ok(p.dug>0);
+ const {runs}=report(w),g=new Uint8Array(W*H),o=new Uint8Array(W*H);
+ for(let i=0;i<runs.length;i+=4){
+  const n=k=>runs.charCodeAt(i+k)-65,start=n(0)+W*n(1);
+  g.fill(1,start,start+n(2));o.fill(n(3),start,start+n(2))
+ }
+ assert.deepEqual(g,w.g);assert.deepEqual(o,w.owners);
+});

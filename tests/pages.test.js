@@ -15,7 +15,7 @@ test('Odkazy nezamíří mimo cestu projektu na GitHub Pages',()=>{
 test('Šestimístný kód vede do správné místnosti',()=>{
  const id=randomCode();
  assert.match(id,/^[A-HJ-NP-Z2-9]{6}$/);
- assert.equal(dial({connect(name,options){assert.equal(options.label,'tuneler-v1');return name}},id),'tuneler-online-v1-'+id)
+ assert.equal(dial({connect(name,options){assert.equal(options.label,'tuneler-v2');return name}},id),'tuneler-online-v2-'+id)
 });
 class Channel extends EventEmitter{
  open=true;

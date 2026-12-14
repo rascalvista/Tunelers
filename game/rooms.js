@@ -2,7 +2,7 @@
 // It is imported lazily, so a local game never opens a signaling connection.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>alphabet[x&31]).join('');
-const roomId=code=>'tuneler-online-v1-'+code;
+const roomId=code=>'tuneler-online-v2-'+code;
 const noServer='Server pro spojení hráčů není dostupný. Zkus to znovu za chvíli.';
 const noRoom='Hra není otevřená. Zkontroluj kód a verzi hry.';
 const noLink='Přímé spojení se nezdařilo. Zkus stejnou Wi-Fi nebo jinou síť.';
@@ -30,7 +30,7 @@ export async function openPeer(code,failed){
  })
 }
 export function dial(peer,code){
- return peer.connect(roomId(code),{reliable:true,serialization:'binary',label:'tuneler-v1'})
+ return peer.connect(roomId(code),{reliable:true,serialization:'binary',label:'tuneler-v2'})
 }
 export class Wire{
  constructor(conn,ready,receive,gone){

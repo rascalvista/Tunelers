@@ -1,14 +1,14 @@
-import {view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js';
+import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js';
 export function transmit(w,link,force=false){
- const p=w.players[link.id],last=link.last;
+ const p=camera(w,link.id),last=link.last;
  if(!p||link.dead)return;
  const time=performance.now();
- if(force||!last||last.blasts!==w.craters.length||dist(p,last)>15||last.rev!==w.rev&&time-last.at>=100){
+ if(force||!last||last.id!==p.id||last.blasts!==w.craters.length||dist(p,last)>15||last.rev!==w.rev&&time-last.at>=100){
   const map=patch(w,link.id),stamp=map.x+'-'+map.y+'-'+map.r;
   if(force||link.stamp!==stamp){
     link.send({k:'ground',map});link.stamp=stamp;
   }
-  link.last={blasts:w.craters.length,x:p.x,y:p.y,at:time,rev:w.rev}
+  link.last={id:p.id,blasts:w.craters.length,x:p.x,y:p.y,at:time,rev:w.rev}
  }
  const frame=view(w,link.id);
  link.send({k:'frame',frame,ack:link.ack||0,pong:link.pong||0},!force)
@@ -32,7 +32,7 @@ export class Client {
   this.start=now;
   if(pong>this.lastReply&&now>=pong){this.rtt=this.rtt?this.rtt*.8+(now-pong)*.2:now-pong;this.lastReply=pong}
   const old=this.state;
-  if(!old||f.round!==old.round)this.history=[];
+  if(!old||f.alive[this.id]!==old.alive[this.id]||f.round!==old.round)this.history=[];
   const me=f.players.find(p=>p.id===this.id);
   if(!me)return false;
   const predicted=old?.players.find(p=>p.id===this.id);

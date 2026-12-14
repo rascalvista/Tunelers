@@ -2,6 +2,15 @@ import {renderMarch,rate} from './music.js?v=1.0.6';
 let ctx,master,source,level,inMenu=false,hidden=false,inGame=false;
 const tracks=new Map();
 const keyFor=game=>game?'tn-game-track':'tn-menu-track';
+// Move every existing installation to the new default pair once.
+// Later choices remain personal and are stored normally.
+try{
+ if(localStorage.getItem('tn-track-defaults-1.0.6')!=='foundry-night'){
+  localStorage.setItem('tn-menu-track','2');
+  localStorage.setItem('tn-game-track','2');
+  localStorage.setItem('tn-track-defaults-1.0.6','foundry-night')
+ }
+}catch{}
 export function selection(game){
  const index=Number(localStorage.getItem(keyFor(game)));
  // The default pair is Slévárna in the menu and Noční hlídka in the arena.
@@ -85,11 +94,15 @@ export function mix(e,me){
   case 'fire':note(550,85,.145,.38*v,x,'sawtooth');note(0,0,.11,.57*v,x,'noise');break;
   case 'out':note(0,0,.84,2*v,x,'noise');note(115,24,.6,.87*v,x,'sawtooth');break;
   case 'hit':note(185,32,.21,.6*v,x);note(0,0,.2,.9*v,x,'noise');break;
-  case 'dig':note(0,0,.075,.05*v,x,'noise');break;
+  case 'soil':case 'dig':note(0,0,.115,(e.type==='soil'?.51:.23)*v,x,'noise');break;
+  case 'stone':note(1300,360,.15,.23*v,x,'triangle');break;
  }
 }
-export function introCue(shot){
- if(shot===1)note(76,51,.5,.2,0,'sawtooth');
- if(shot===2)note(0,0,.55,.15,0,'noise');
- if(shot===3)note(115,350,.16,.18,0,'square')
+
+export function introCue(cue){
+ if(cue===1){note(184,52,.12,.53,0,'noise');note(89,45,.22,.38,0,'triangle');note(312,103,.063,.17,0,'square',.18)}
+ if(cue===2){
+  for(let i=0;i<4;i++)note(43+i*4,32+i*3,.13,.22,0,'sawtooth',i*.09);
+  note(39,58,.93,.28,0,'triangle',.29)
+ }
 }

@@ -212,6 +212,31 @@ function ai(w,p){
 }
 function event(w,type,x,y,id){w.events.push({n:++w.serial,type,x:x|0,y:y|0,id,t:w.tick})}
 function dig(w,x,y,r,owner){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner))w.rev++}
+const blastHash=(x,y,n=0)=>{let v=Math.imul(x,1597334677)^Math.imul(y,3812015801)^n;v=Math.imul(v^v>>>16,0x45d9f3b);return ((v^v>>>16)>>>0)/4294967296};
+// Store local offsets as pairs of characters to keep multiplayer frames small.
+function blastImpacts(w, event, rays){
+ const reach=132;
+ const nearby={rocks:w.rocks.filter(r=>dist(r,event)<=reach+r.r),
+   bases:w.bases.filter(b=>dist(b,event)<=reach+52)};
+ let offsets='';
+ for(let j=0;j<810;j++){
+   const [dx,dy]=rays[j%rays.length];
+   const scale=Math.sqrt(blastHash(j,event.n))*(j<150?.44:1.55);
+   const spread=(blastHash(j,23)-.5)*.51;
+   const vx=(dx-dy*spread)*scale,vy=(dy+dx*spread)*scale;
+   const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)/2));
+   let x=event.x,y=event.y;
+   for(let i=1;i<=steps;i++){
+     const nx=event.x+Math.round(vx*i/steps),ny=event.y+Math.round(vy*i/steps);
+     if(!fits(nearby,nx,ny,1))break;
+     x=nx;y=ny;
+   }
+   const radius=1.5+2.5*blastHash(j,event.n+17);
+   carve(w.g,x,y,radius,nearby.rocks,nearby.bases);
+   offsets+=String.fromCharCode(256+x-event.x,256+y-event.y);
+ }
+ return offsets
+}
 function out(w,p){
  if(!p.alive)return;
  p.deaths++;p.died=w.tick;
@@ -238,7 +263,9 @@ function out(w,p){
      if(fits(w,x,y,3))dig(w,x,y,rand(1,3.8))
    }
  }
- w.rev++;p.alive=false;p.moving=false;p.dig=false;event(w,'out',p.x,p.y,p.id);w.events.at(-1).rays=rays}
+ w.rev++;p.alive=false;p.moving=false;p.dig=false;event(w,'out',p.x,p.y,p.id);const blast=w.events.at(-1);
+ blast.rays=rays;blast.impacts=blastImpacts(w,blast,rays)
+}
 export function step(w){
  if(w.status==='end')return;
  w.tick++;

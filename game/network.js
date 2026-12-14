@@ -1,4 +1,4 @@
-import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.4';
+import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.5';
 export function transmit(w,link,force=false){
  const p=camera(w,link.id),last=link.last;
  if(!p||link.dead)return;
@@ -13,6 +13,12 @@ export function transmit(w,link,force=false){
   link.last={id:p.id,blasts:w.craters.length,x:center.x,y:center.y,at:time,rev:w.rev}
  }
  const frame=view(w,link.id);
+ // Send a compact local snapshot every 200 ms. Lost frames self-correct.
+ if(force || moveWindow || w.tick%12===0 || link.trackRound!==w.round){
+  frame.tracks=w.tracks.filter(t=>Math.abs(t.x-p.x)<135 && Math.abs(t.y-p.y)<83)
+   .map(t=>[t.x,t.y,t.d,t.tick]);
+  link.trackRound=w.round
+ }
  link.send({k:'frame',frame,ack:link.ack||0,appliedSteps:w.tick-(link.inputTick??w.tick),pong:link.pong||0},!force)
 }
 export class Client {
@@ -35,9 +41,11 @@ export class Client {
   this.start=now;
   if(pong>this.lastReply&&now>=pong){this.rtt=this.rtt?this.rtt*.8+(now-pong)*.2:now-pong;this.lastReply=pong}
   const old=this.state;
+  if(!f.tracks)f.tracks=old?.round===f.round?old.tracks:[];
   if(!old||f.alive[this.id]!==old.alive[this.id]||f.round!==old.round)this.history=[];
   const me=f.players.find(p=>p.id===this.id);
   if(!me)return false;
+  me.pulse=f.pulse;
   const predicted=old?.players.find(p=>p.id===this.id);
   this.history=this.history.filter(h=>h.n>=ack&&now-h.time<350);
   if(!old||old.craters.length!==f.craters.length)this.rev++;f.rev=this.rev;f.g=this.g;

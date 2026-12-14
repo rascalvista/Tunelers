@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.4';
-import {report,color,drawReport} from './report.js?v=1.0.4';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.4';
-import {ready,scene} from './art.js?v=1.0.4';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.4';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.4';
-import {transmit,Client} from './network.js?v=1.0.4';
-import * as audio from './audio.js?v=1.0.4';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.5';
+import {report,color,drawReport} from './report.js?v=1.0.5';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.5';
+import {ready,scene} from './art.js?v=1.0.5';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.5';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.5';
+import {transmit,Client} from './network.js?v=1.0.5';
+import * as audio from './audio.js?v=1.0.5';
 
-import {setupDisplay} from './display.js?v=1.0.4';
+import {setupDisplay} from './display.js?v=1.0.5';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
@@ -93,7 +93,7 @@ function page(where){
  for(let el of document.querySelectorAll('.view'))el.hidden=el.id!==where;
  visible('menu',where!=='game');visible('game',where==='game');visible('pause',where==='game');
  $('app').classList.toggle('play',where==='game');$('menu').classList.toggle('small',where!=='home');
- if(where==='setup'){prepareIntro();settings()}
+ if(where==='setup'){prepareIntro();settings();setTimeout(()=>audio.prepareTrack(true),50)}
  if(where==='home')drawMenu();
  if(where==='join'){$('code').value='';$('code').focus()}
 }
@@ -277,7 +277,7 @@ function tick(now,background=false){
     if(!background)requestAnimationFrame(tick);
     return
    }
-   introAt=null;visible('cinema',false);release();lag=0;audio.startSound()
+   introAt=null;visible('cinema',false);release();lag=0;audio.menu(false,document.hidden,true);audio.startSound()
   }
   const ctrl=input();
   if(endAt&&now>=endAt&&summary){endAt=0;resultsMap()}
@@ -417,7 +417,7 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])game.addEvent
 });
 addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{
- audio.menu(screen!=='game',document.hidden);soundIcon();
+ audio.menu(screen!=='game',document.hidden,screen==='game'&&introAt===null);soundIcon();
  release();
  if(document.hidden&&kind==='solo'&&screen==='game'&&!stopped&&introAt===null)overlay(true)
 });

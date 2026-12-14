@@ -1,29 +1,35 @@
-import {renderMarch,rate} from './music.js?v=1.0.4';
-let ctx,master,track,source,level,inMenu=false,hidden=false;
+import {renderMarch,rate} from './music.js?v=1.0.5';
+let ctx,master,source,level,inMenu=false,hidden=false,inGame=false;
+const tracks=new Map();
 export let musicOff=localStorage.getItem('tn-music')==='1';
-export function menu(active,background=false){
- inMenu=active;hidden=background;
- const play=ctx&&inMenu&&!hidden&&!muted&&!musicOff;
- if(play&&!source){
-  if(!track){
-   const data=renderMarch();
-   track=ctx.createBuffer(1,data.length,rate);track.getChannelData(0).set(data)
-  }
-  source=ctx.createBufferSource();source.buffer=track;source.loop=true;
-  level=ctx.createGain();level.gain.setValueAtTime(0,ctx.currentTime);
-  level.gain.linearRampToValueAtTime(.62,ctx.currentTime+.18);
-  source.connect(level);level.connect(master);source.start()
- }else if(!play&&source){
+export function prepareTrack(game){
+ if(!ctx || tracks.has(game) || musicOff || muted)return;
+ const data=renderMarch(game);
+ const buffer=ctx.createBuffer(1,data.length,rate);
+ buffer.getChannelData(0).set(data);
+ tracks.set(game,buffer)
+}
+export function menu(active,background=false,game=false){
+ inMenu=active;hidden=background;inGame=game;
+ const play=ctx && (active||game) && !hidden && !muted && !musicOff;
+ if(source && (!play || source.buffer!==tracks.get(game))){
   level.gain.cancelScheduledValues(ctx.currentTime);
   level.gain.setTargetAtTime(0,ctx.currentTime,.018);
   source.stop(ctx.currentTime+.1);source=null
+ }
+ if(play && !source){
+  prepareTrack(game);
+  source=ctx.createBufferSource();source.buffer=tracks.get(game);source.loop=true;
+  level=ctx.createGain();level.gain.setValueAtTime(0,ctx.currentTime);
+  level.gain.linearRampToValueAtTime(game?.26:.53,ctx.currentTime+.35);
+  source.connect(level);level.connect(master);source.start()
  }
 }
 export function playingMusic(){return !!source}
 export function toggleMusic(){
  musicOff=playingMusic();localStorage.setItem('tn-music',musicOff?'1':'0');
  if(!musicOff){if(muted)toggle();else unlock()}
- menu(inMenu,hidden)
+ menu(inMenu,hidden,inGame)
 }
 export let muted=localStorage.getItem('tn-mute')==='1';
 export function unlock(){
@@ -31,12 +37,12 @@ export function unlock(){
  try{
   if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=.29;master.connect(ctx.destination)}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
-  menu(inMenu,hidden)
+  menu(inMenu,hidden,inGame)
  }catch{}
 }
 export function toggle(){
  muted=!muted;localStorage.setItem('tn-mute',muted?'1':'0');
- if(!muted)unlock();if(master)master.gain.value=muted?0:.29;menu(inMenu,hidden)
+ if(!muted)unlock();if(master)master.gain.value=muted?0:.29;menu(inMenu,hidden,inGame)
 }
 function note(from,to,t,volume,pan=0,wave='square',delay=0){
  if(!ctx||muted||ctx.state!=='running')return;

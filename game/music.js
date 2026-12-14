@@ -1,65 +1,71 @@
-// "Pod povrchem" — 16 bars at 120 BPM. One step = a sixteenth note.
-// Render once, then let the audio clock loop it without timers or network requests.
+// Both scores use a descending E–D–B motif. Render once per audio context.
 export const rate=24000;
-const unit=rate/8;
-const roots=[38,34,41,36,38,34,31,33,34,36,38,41,31,34,33,33];
-const phrases=[
- [0,62,3,3,65,1,6,69,2,9,67,2,12,65,3],
- [0,62,5,6,60,2,8,58,3,12,62,2,14,65,1],
- [0,69,4,5,72,2,8,69,2,10,67,2,13,65,2],
- [0,64,3,4,60,3,9,67,4,14,64,1],
- [0,62,3,3,65,1,6,69,2,9,72,2,12,74,3],
- [0,70,4,6,69,2,8,65,4,13,62,2],
- [0,67,3,4,65,2,6,62,2,10,58,2,12,55,3],
- [0,57,6,8,61,3,12,64,2,14,69,1],
- [0,70,6,7,69,1,8,65,4,12,62,3],
- [0,67,3,3,69,2,6,72,4,12,76,3],
- [0,74,7,8,69,3,12,65,3],
- [0,72,3,4,69,2,7,67,2,10,65,4],
- [0,67,4,6,70,2,8,74,3,12,72,2,14,70,1],
- [0,65,4,4,62,2,7,65,2,10,70,5],
- [0,69,5,6,64,2,8,61,4,13,57,2],
- [0,64,3,4,67,2,6,64,2,8,61,4,14,57,1]
-];
-export function renderMarch(){
- const pcm=new Float32Array(256*unit);
- let seed=4371;
- function voice(start,len,pitch,volume,kind){
-  const n=Math.floor(len*unit),freq=440*2**((pitch-69)/12);
-  let phase=0,prev=0;
+const tau=2*Math.PI;
+export function renderMarch(game=false){
+ const step=game?4500:3000;
+ const mix=new Float32Array(256*step);
+ let seed=132;
+ function play(start,length,key,gain,voice){
+  const n=Math.floor(length*step),hz=440*2**((key-69)/12);
+  let previous=0,filtered=0;
   for(let i=0;i<n;i++){
-   const t=i/rate,u=i/n;
-   let v;
-   if(kind==='kick'){
-    phase+=(52+115*Math.exp(-t*48))/rate;
-    v=Math.sin(6.283185*phase)*Math.exp(-t*16)
-   }else if(kind==='snare'||kind==='hat'){
+   const t=i/rate,u=i/n,phase=t*hz*tau;
+   let sample;
+   if(voice==='kick'){
+    sample=Math.sin(tau*(49*t+2.9*(1-Math.exp(-52*t))))*Math.exp(-13*t)
+   }else if(voice==='snare'||voice==='hat'){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    const r=seed/2147483648-1;
-    v=(kind==='hat'?r-prev:r*.8+Math.sin(1120*t)*.38)*Math.exp(-5*u);prev=r
+    const noise=seed/2147483648-1;
+    sample=voice==='hat'?noise-previous:noise+.55*Math.sin(tau*181*t);
+    previous=noise;
+    sample*=Math.exp(-5*u)
+   }else if(voice==='riff'){
+    const chord=Math.sin(phase)+.78*Math.sin(phase*1.501)+.4*Math.sin(phase*2.004);
+    filtered+=.54*(Math.tanh(3*chord)-filtered);
+    sample=filtered*Math.exp(-1.6*u)
+   }else if(voice==='pad'){
+    sample=(Math.sin(phase)+Math.sin(phase*1.004)+.55*Math.sin(phase*1.5))*.4*Math.sin(Math.PI*u)
+   }else if(voice==='bell'){
+    sample=Math.sin(phase+1.6*Math.sin(phase*2.01)*Math.exp(-7*t))*Math.exp(-4*u)
    }else{
-    phase+=freq*(1+(kind==='lead'&&t>.16?.004*Math.sin(35*t):0))/rate;
-    const p=phase%1,tri=1-4*Math.abs(p-.5);
-    v=kind==='bass'?tri*.72+(p<.5?.28:-.28):kind==='arp'?(p<.25?.75:-.25):(p<.5?.67:-.67)+tri*.33;
-    v*=kind==='arp'?Math.exp(-3*u):1-.34*u
+    sample=(Math.sin(phase)+.34*Math.sin(phase*2)+.18*Math.sin(phase*3))*Math.exp(-1.25*u)
    }
-   pcm[(start*unit+i)%pcm.length]+=volume*v*Math.min(1,i/65,(n-i)/220)
+   mix[(start*step+i)%mix.length]+=gain*sample*Math.min(1,i/42,(n-i)/320)
   }
  }
+ const roots=[28,28,31,26,28,28,24,26,24,26,28,31,24,26,23,23];
  roots.forEach((root,bar)=>{
-  const at=16*bar,phrase=phrases[bar],third=[38,31].includes(root)?3:4;
-  for(let i=0;i<phrase.length;i+=3){
-   const [beat,key,duration]=phrase.slice(i,i+3);
-   voice(at+beat,duration-.16,key,.175,'lead');
-   voice(at+beat+3,duration-.16,key,.035,'lead')
+  const at=16*bar;
+  if(game){
+   play(at,20,root+12,.17,'pad');
+   for(const beat of [0,6,10])play(at+beat,4,root,.24,'bass');
+   play(at,3,0,.29,'kick');
+   if(bar%2)play(at+10,2,0,.18,'kick');
+   if(bar%4!==3)play(at+8,2,0,.068,'snare');
+   if(bar%4===0 || bar===10){
+    for(const [beat,key] of [[0,64],[6,62],[12,59]]){
+     play(at+beat,8,key,.085,'bell');
+     play(at+beat+3,9,key,.026,'bell')
+    }
+   }
+   return
   }
-  for(const beat of [0,3,6,8,11,14])voice(at+beat,beat%8===0?2.7:1.55,root+(beat===6?7:beat===11?12:0),.34,'bass');
-  if(bar>=4&&bar<15)for(let beat=0;beat<16;beat+=2)
-   voice(at+beat,1.75,root+24+[0,7,third,12][(beat/2)%4],.108,'arp');
-  for(const beat of [0,6,8])voice(at+beat,2,0,.36,'kick');
-  for(const beat of [4,12])voice(at+beat,1.65,0,.26,'snare');
-  for(let beat=2;beat<16;beat+=4)voice(at+beat,.62,0,.085,'hat');
-  if(bar%4===3)for(const beat of [10,11,13,14,15])voice(at+beat,.91,0,.11+.016*(beat-10),'snare')
+  const riff=bar%4===3?[0,3,6,8,10,12,14]:[0,2,3,6,8,11,14];
+  for(const beat of riff){
+   const key=root+(beat===11?7:beat===14?2:0);
+   const length=beat%8===0?1.85:.87;
+   play(at+beat,length,key+12,.31,'riff');
+   play(at+beat,length,key,.36,'bass')
+  }
+  for(const beat of [0,3,6,8,11])play(at+beat,2,0,.57,'kick');
+  for(const beat of [4,12])play(at+beat,2,0,.44,'snare');
+  for(let beat=0;beat<16;beat+=2)play(at+beat,beat%4?.9:.5,0,.105,'hat');
+  if(bar%4===3)for(const beat of [10,11,13,14,15])play(at+beat,.95,0,.19,'snare');
+  if(bar>=4 && bar<15){
+   const melody=bar%2?[55,59,62]:[64,62,59];
+   melody.forEach((key,i)=>play(at+[0,6,10][i],5,key,.2,'bell'))
+  }
  });
- return pcm
+ for(let i=0;i<mix.length;i++)mix[i]=.94*Math.tanh(mix[i]*1.45);
+ return mix
 }

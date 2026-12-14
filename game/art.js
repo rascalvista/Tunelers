@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.4';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.5';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -39,7 +39,10 @@ export const ready=atlas.decode().then(()=>{
 });
 export function tank(a,x,y,side,mark,d,s,move=false,t=0){
  if(!sprites.length)return;
- a.save();a.translate(Math.round(x),Math.round(y));a.rotate(d*Math.PI/4);
+ a.save();a.translate(Math.round(x),Math.round(y));if(d>=3 && d<=5){
+  a.scale(-1,1);
+  a.rotate((4-d)*Math.PI/4)
+ }else a.rotate(d*Math.PI/4);
  const spriteTop=-s*.91*50.5/118; // Centre the painted muzzle on the firing axis.
  const sprite=sprites[side*2+mark];
  a.drawImage(sprite,0,0,139,118,-s*.54,spriteTop,s*1.08,s*.91);
@@ -208,10 +211,45 @@ function build(w,x,y){
  }
  bg.restore()
 }
+function drawTracks(a,w,x,y){
+ a.save();
+ a.fillStyle='#dca16a';
+ for(const track of w.tracks||[]){
+  const [tx,ty,d,born]=Array.isArray(track)?track:[track.x,track.y,track.d,track.tick];
+  const u=(tx-x)*3,v=(ty-y)*3,age=w.tick-born;
+  if(age>=540 || u< -24 || u>744 || v< -24 || v>429)continue;
+  a.globalAlpha=.38*(1-age/540);
+  const [dx,dy]=dirs[d];
+  for(const offset of [-17,17]){
+   for(let j=-4;j<=4;j+=2){
+    const lateral=offset+j;
+    a.fillRect(Math.round(u-dy*lateral),Math.round(v+dx*lateral),2,2)
+   }
+  }
+ }
+ a.restore()
+}
+function tremor(a,p,tick){
+ if(!p.alive || !p.pulse)return;
+ const age=(tick-p.pulse.tick)/72;
+ if(age<0 || age>=1)return;
+ const [dx,dy]=dirs[p.pulse.d];
+ const radius=Math.min(346/Math.abs(dx),188/Math.abs(dy));
+ a.save();
+ a.globalAlpha=1-age*age;
+ for(let i=0;i<55;i++){
+  const spread=(hash(i,8)-.5)*110;
+  const r=radius-Math.abs(Math.sin(age*7))*hash(i,3)*35;
+  a.fillStyle=['#ffd384','#de8b38','#ffefbf'][i%3];
+  a.fillRect(Math.round(360+dx*r-dy*spread),Math.round(202+dy*r+dx*spread),3+i%4,3+i%3)
+ }
+ a.restore()
+}
 export function scene(a,w,p,t,effects){
  let x=Math.round(p.x*3)/3-VW/2,y=Math.round(p.y*3)/3-VH/2;
  if(cache.seed!==w.seed||cache.rev!==w.rev||x<cache.x||x>cache.x+16||y<cache.y||y>cache.y+18)build(w,Math.floor(x)-8,Math.floor(y)-8);
  a.drawImage(layer,Math.round((cache.x-x)*3),Math.round((cache.y-y)*3));
+ drawTracks(a,w,x,y);
  for(let o of w.players)if(o.alive){
    let u=(o.x-x)*3,v=(o.y-y)*3;
    tank(a,u,v,o.side,o.mark,o.d,56,o.moving,t);
@@ -273,6 +311,7 @@ export function scene(a,w,p,t,effects){
    a.fillRect((fx.x-x)*3+Math.cos(j*2.39)*rad,(fx.y-y)*3+Math.sin(j*2.39)*rad,(1-f)*(big?15:6),(1-f)*(big?15:6))
   }
  }
+ if(w.status==='play')tremor(a,p,w.tick);
  if(p.alive&&p.power<=50)interference(a,t,p.power)
 }
 const tv=surface(180,101),noise=pixels(tv),snow=noise.createImageData(180,101);

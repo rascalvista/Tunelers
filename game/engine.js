@@ -116,7 +116,7 @@ export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.r
  return w;
 }
 function reset(w){
- w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
+ w.tracks=[];w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
  for(const p of w.players)spawn(p,w.bases[p.id]);
 }
 function respawnBase(w){
@@ -138,7 +138,7 @@ function respawnBase(w){
  return candidates[0]?.base
 }
 function spawn(p,b){
-  Object.assign(p,{watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
+  Object.assign(p,{quiet:0,pulse:null,watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
 function ai(w,p){
  const b=p.brain,t=w.clock;
@@ -383,12 +383,37 @@ export function step(w){
    }
    return true;
  });
+ updateClues(w);
  if(w.limit)return;
  const left=new Set(w.players.filter(p=>p.alive).map(p=>p.side));
  if(left.size<=1){
    w.winner=left.size?[...left][0]:-1;
    if(w.winner>=0)w.scores[w.winner]++;
    w.status=w.scores[w.winner]>=3?(w.blastQueue.size?'finishing':'end'):'round';w.wait=3.2;
+ }
+}
+function updateClues(w){
+ while(w.tracks.length && w.tick-w.tracks[0].tick>=540)w.tracks.shift();
+ for(const p of w.players){
+  if(!p.alive)continue;
+  if(p.moving && w.tick%6===0){
+   w.tracks.push({x:Math.round(p.x),y:Math.round(p.y),d:p.d,tick:w.tick})
+  }
+  if(p.bot)continue;
+  let nearest=null;
+  for(const other of w.players){
+   if(other.alive && other.side!==p.side && (!nearest || dist(p,other)<dist(p,nearest)))nearest=other
+  }
+  const contact=w.players.some(o=>o.alive && o.side!==p.side && inside(p,o,10));
+  if(!nearest || contact){
+   p.quiet=0;
+   p.pulse=null;
+   continue
+  }
+  if(++p.quiet>=25/STEP){
+   p.quiet=0;
+   p.pulse={tick:w.tick,d:angle(nearest.x-p.x,nearest.y-p.y)}
+  }
  }
 }
 export function camera(w,id){
@@ -398,7 +423,7 @@ export function camera(w,id){
 }
 export function view(w,id){
  const p=camera(w,id),visible=o=>inside(p,o,10);
- return {tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+ return {pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
   alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig})=>({id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
   shots:w.shots.filter(visible).map(s=>({...s})),events:w.events.filter(e=>inside(p,e)),bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }

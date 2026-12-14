@@ -116,6 +116,24 @@ function reset(w){
  w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
  for(const p of w.players)spawn(p,w.bases[p.id]);
 }
+function respawnBase(w){
+ // Exclude the whole room, then compare approaches and incoming fire.
+ const alive=w.players.filter(p=>p.alive);
+ const empty=w.bases.filter(b=>alive.every(p=>!nearBase(p,b,48)));
+ const candidates=empty.map(base=>{
+   const distance=Math.min(Infinity,...alive.map(p=>dist(p,base)));
+   const incoming=w.shots.some(s=>{
+     const [dx,dy]=dirs[s.d],x=base.x-s.x,y=base.y-s.y;
+     const ahead=x*dx+y*dy;
+     return ahead>=0&&ahead<190&&Math.abs(x*dy-y*dx)<18
+   });
+   return {base,distance,incoming}
+ });
+ const safe=candidates.filter(c=>c.distance>145&&!c.incoming);
+ if(safe.length)return safe[Math.floor(Math.random()*safe.length)].base;
+ candidates.sort((a,b)=>Number(a.incoming)-Number(b.incoming)||b.distance-a.distance);
+ return candidates[0]?.base
+}
 function spawn(p,b){
   Object.assign(p,{watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
@@ -299,8 +317,8 @@ export function step(w){
  for(const p of w.players){
    if(!p.alive){
      if(w.limit&&w.tick-p.died>=210){
-       const free=w.bases.filter(b=>!w.players.some(o=>o.alive&&dist(o,b)<20));
-       spawn(p,free[Math.floor(Math.random()*free.length)]);p.shield=w.tick+60;
+       const base=respawnBase(w);
+       if(base){spawn(p,base);p.shield=w.tick+90}
      }
      continue;
    }

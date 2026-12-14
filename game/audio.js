@@ -67,3 +67,14 @@ export function mix(e,me){
   case 'stone':note(1300,360,.15,.23*v,x,'triangle');break;
  }
 }
+
+export function introCue(shot){
+ if(shot===3){note(175,45,.13,.6,0,'noise');note(85,39,.2,.4,0,'triangle')}
+ if(shot===4)note(340,92,.07,.29,0,'square');
+ if(shot===5)note(520,645,.12,.16,0,'sine');
+ if(shot===6){
+  for(let i=0;i<5;i++)note(42+i*5,32+i*4,.14,.29,0,'sawtooth',i*.095);
+  note(35,63,.9,.22,0,'triangle',.38)
+ }
+ if(shot===8||shot===9)note(62,53,.54,.24,0,'triangle')
+}

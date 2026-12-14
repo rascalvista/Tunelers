@@ -182,3 +182,11 @@ html,body{height:100%;overscroll-behavior:none}
  #details{font-size:16px}
 }
 @media(max-height:470px){.nickname,#limitRow{margin:2px 0;font-size:18px}#setup .label{margin:2px 0}}
+
+#cinema{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#100b09}
+#introFilm{width:min(100cqw,200cqh);height:auto;image-rendering:pixelated}
+#skipIntro{position:absolute;right:4%;bottom:5%;color:#ffe7b0;background:#21160ee8;padding:5px 12px;border:1px solid #986539}
+#app:has(#cinema:not([hidden])) #tools{display:none}
+.mapActions{display:flex;gap:12px}
+.mapActions button{font:inherit;background:#322117;border:1px solid #98774c;color:#ffe4aa;padding:4px 12px}
+#routes[aria-pressed=true]{background:#80531b;color:white;box-shadow:inset 0 -2px #ffc355}

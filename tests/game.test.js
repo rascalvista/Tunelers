@@ -244,3 +244,12 @@ test('Každý dopad prskance odkryje hlínu a balvan zastaví let',()=>{
  }
  assert.equal(w.g[400*W+430],0)
 });
+
+test('Respawn vynechá základnu s obráncem u stěny i hlídaný výjezd',()=>{
+ const w=arena(3,false,1,[],4,5),[p,guard,camper]=w.players;
+ const [a,b,c]=w.bases;
+ Object.assign(guard,{x:a.x+26,y:a.y+23});
+ Object.assign(camper,{x:b.x,y:b.y+65});
+ Object.assign(p,{alive:false,died:-210});step(w);
+ assert.equal(p.x,c.x);assert.equal(p.y,c.y)
+})

@@ -59,7 +59,7 @@
 <h1>Jak se hraje</h1>
 <div class="guide">
 <p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
-<p><b>Deathmatch</b> Každý sám. Za zničený tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
+<p><b>Deathmatch</b> Každý sám. Za zničený tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1,5 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
 <p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
 <p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Spoluhráče nezraníš.</p>
 <p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
@@ -74,7 +74,8 @@
 <div id="touch"><div id="stick"><div></div></div><div id="fire"><i data-pic="hit"></i></div></div>
 <div id="net"></div><div id="notice"></div>
 <button hidden id="watch" data-action="watch"></button>
-<button hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span>Číslo = poslední pozice · × = zničení · Barva = vykutané chodby</span><b>Výsledky ›</b></button>
+<div hidden id="cinema"><canvas id="introFilm" width="720" height="360" aria-label="Tank startuje v hangáru"></canvas><button id="skipIntro" data-action="skipIntro">Přeskočit</button></div>
+<div hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span>Číslo = poslední pozice · × = zničení</span><div class="mapActions"><button id="routes" data-action="routes" aria-pressed="false">Trasy</button><button data-action="stats">Výsledky ›</button></div></div>
 <div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div><table hidden id="stats"></table><button hidden id="backMap" data-action="map">‹ Celá mapa</button>
 <button class="block amber" data-action="resume" id="resume">Pokračovat</button>
 <button class="block blue" data-action="again" id="again">Odveta</button>

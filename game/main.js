@@ -1,3 +1,4 @@
+import {drawIntro,introDuration} from './intro.js';
 import {report,color,drawReport} from './report.js';
 import {camera,arena,step,angle,STEP,view,sides} from './engine.js';
 import {ready,scene} from './art.js';
@@ -36,9 +37,11 @@ function watch(){
   if(alive[id]){wanted=id;if(client)wire.send({k:'watch',id});else world.players[0].watch=id;break}
  }
 }
+let showRoutes=false,introAt=null,introSide=0,introMark=0,introShot=-1;
+$('atlas').addEventListener('click',e=>{if(!e.target.closest('button')){visible('atlas',false);overlay(true,true)}});
 function resultsMap(){
  visible('overlay',false);visible('pause',false);visible('watch',false);visible('atlas',true);
- text('mapTitle',winner(world,true));drawReport($('overview'),summary);
+ text('mapTitle',winner(world,true));drawReport($('overview'),summary,showRoutes);$('routes').setAttribute('aria-pressed',String(showRoutes));
  const legend=$('legend'),table=$('stats');legend.replaceChildren();table.replaceChildren();
  function row(values,tint){
    const tr=table.insertRow();
@@ -164,7 +167,7 @@ function onGuest(c,m){
    if(!joined)c.send({k:'name',name:nick});joined=true;page('lobby');roster(...m.args);localID=m.args[3];return
  }
  if(m.k==='start'&&Number.isInteger(m.id)&&m.id>0&&m.id<4){
-   c.send({k:'name',name:nick});localID=m.id;world=null;client=new Client(localID,c);begin();return
+   c.send({k:'name',name:nick});localID=m.id;world=null;client=new Client(localID,c);begin(m.side??localID,m.mark??0);return
  }
  if(!client)return;
  if(m.k==='report'&&world?.status==='end'&&m.seed===world.seed&&m.i===pieces.length){
@@ -205,11 +208,12 @@ async function connect(){
   wire=new Wire(dial(guest,code),()=>{},onGuest,gone)
  }catch(e){if(token===gen){clearSession();message(e.message)}}
 }
-function begin(){
+function begin(side=0,mark=0){
+ showRoutes=false;introAt=performance.now();introSide=side;introMark=mark;introShot=-1;visible('cinema',true);visible('skipIntro',kind==='solo');
  summary=null;pieces=[];wanted=null;endAt=0;
  for(const id of ['stats','backMap','watch','atlas'])visible(id,false);
  page('game');lastEvent=0;lastDirt=0;lastFrame=performance.now();lag=0;effects=[];paused=stopped=false;notice='';noticeUntil=0;
- visible('overlay',false);visible('pause',true);text('notice','');text('net','');audio.startSound();
+ visible('overlay',false);visible('pause',true);text('notice','');text('net','');
  a.fillStyle='#160c09';a.fillRect(0,0,720,405)
 }
 function launch(rematch=false){
@@ -222,7 +226,7 @@ function launch(rematch=false){
  const n=kind==='solo'?count:rematch?world.players.length:links.length+1+bots;
  const botIDs=Array.from({length:n-1},(_,i)=>i+1).filter(id=>!links.some(c=>c.id===id));
  world=arena(n,teams,speed,botIDs,undefined,limit(),labels());begin();
- links.forEach(c=>{c.ack=0;c.pong=0;c.burst=0;c.lastInput=0;c.send({k:'start',id:c.id});transmit(world,c,true)})
+ links.forEach(c=>{c.ack=0;c.pong=0;c.burst=0;c.lastInput=0;c.send({k:'start',id:c.id,side:world.players[c.id].side,mark:world.players[c.id].mark});transmit(world,c,true)})
 }
 function overlay(on,ended=false){
  visible('stats',ended);visible('backMap',ended);visible('overlay',on);visible('pause',!on);
@@ -263,6 +267,16 @@ function tick(now,background=false){
  if(screen!=='game')animateMenu(now);
  const elapsed=Math.max(0,Math.min(.13,(now-lastFrame)/1000));lastFrame=now;
  if(screen==='game'){
+  if(introAt!==null){
+   const elapsedIntro=now-introAt;
+   if(elapsedIntro<introDuration&&!(client&&world?.tick>0)){
+    const shot=drawIntro($('introFilm'),elapsedIntro,introSide,introMark);
+    if(shot!==introShot){introShot=shot;if(!document.hidden)audio.introCue(shot)}
+    if(!background)requestAnimationFrame(tick);
+    return
+   }
+   introAt=null;visible('cinema',false);release();lag=0;audio.startSound()
+  }
   const ctrl=input();
   if(endAt&&now>=endAt&&summary){endAt=0;resultsMap()}
   if(stopped&&summary&&!client){
@@ -308,7 +322,7 @@ function tick(now,background=false){
 }
 setInterval(()=>{if(screen==='game'&&kind!=='solo'&&performance.now()-lastFrame>95)tick(performance.now(),true)},80);
 function toggleMenu(){
- if(screen==='game'&&!stopped&&world)overlay(!paused)
+ if(screen==='game'&&!stopped&&world&&introAt===null)overlay(!paused)
 }
 function soundIcon(){
  const off=!audio.playingMusic();
@@ -329,6 +343,8 @@ document.addEventListener('click',async e=>{
  if(d.speed){speed=+d.speed;settings()}
  switch(d.action){
  case 'watch':watch();break;
+ case 'skipIntro':if(kind==='solo')introAt=-introDuration;break;
+ case 'routes':showRoutes=!showRoutes;resultsMap();break;
  case 'stats':visible('atlas',false);overlay(true,true);break;
  case 'map':resultsMap();break;
  case 'music':audio.toggleMusic();soundIcon();break;
@@ -360,7 +376,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(screen==='join'&&e.key==='Enter'&&e.target===$('code')){$('connect').click();return}
- if(screen!=='game'||paused||stopped)return;
+ if(screen!=='game'||introAt!==null||paused||stopped)return;
  if(e.code==='Tab'&&!$('watch').hidden){e.preventDefault();watch();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyS','KeyW','KeyD'].includes(e.code)){
   e.preventDefault();audio.unlock();controls(false);keys.add(e.code);if(!e.repeat&&input().fire)tap()
@@ -379,7 +395,7 @@ function move(e){
  $('stick').firstChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)'
 }
 game.addEventListener('pointerdown',e=>{
- if(e.pointerType==='mouse'||paused||stopped||!world||e.target.closest('button'))return;
+ if(introAt!==null||e.pointerType==='mouse'||paused||stopped||!world||e.target.closest('button'))return;
  e.preventDefault();audio.unlock();const [x,y]=point(e);
  game.setPointerCapture(e.pointerId);
  if(x<game.clientWidth/2&&stick===null){
@@ -398,7 +414,7 @@ addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{
  audio.menu(screen!=='game',document.hidden);soundIcon();
  release();
- if(document.hidden&&kind==='solo'&&screen==='game'&&!stopped)overlay(true)
+ if(document.hidden&&kind==='solo'&&screen==='game'&&!stopped&&introAt===null)overlay(true)
 });
 addEventListener('resize',()=>{release();if(screen!=='game')drawMenu()});
 document.addEventListener('contextmenu',e=>e.preventDefault());

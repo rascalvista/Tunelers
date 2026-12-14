@@ -11,14 +11,14 @@ export function report(w){
  return {runs:runs.join(''),bases:w.bases,rocks:w.rocks,craters:w.craters,players:w.players.map(({id,name,side,mark,x,y,kills,deaths,dug,alive})=>({id,name,side,mark,x,y,kills,deaths,dug,alive}))}
 }
 export const color=p=>p.mark?['#8adfff','#cbff82'][p.side]:paint[p.side];
-export function drawReport(canvas,r){
+export function drawReport(canvas,r,showRoutes=false){
  canvas.width=W;canvas.height=H;
  const a=canvas.getContext('2d');
  a.fillStyle='#61381f';a.fillRect(0,0,W,H);
  const palette=['#150e10',...r.players.map(color)];
  for(let i=0;i<r.runs.length;i+=4){
   const n=k=>r.runs.charCodeAt(i+k)-65;
-  a.fillStyle=palette[n(3)];a.fillRect(n(0),n(1),n(2),1)
+  a.fillStyle=showRoutes?palette[n(3)]:palette[0];a.fillRect(n(0),n(1),n(2),1)
  }
  for(let k of r.rocks){
   a.fillStyle='#37343d';a.beginPath();a.arc(k.x,k.y,k.r,0,Math.PI*2);a.fill()

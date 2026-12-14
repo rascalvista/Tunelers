@@ -68,13 +68,10 @@ export function mix(e,me){
  }
 }
 
-export function introCue(shot){
- if(shot===3){note(175,45,.13,.6,0,'noise');note(85,39,.2,.4,0,'triangle')}
- if(shot===4)note(340,92,.07,.29,0,'square');
- if(shot===5)note(520,645,.12,.16,0,'sine');
- if(shot===6){
-  for(let i=0;i<5;i++)note(42+i*5,32+i*4,.14,.29,0,'sawtooth',i*.095);
-  note(35,63,.9,.22,0,'triangle',.38)
+export function introCue(cue){
+ if(cue===1){note(184,52,.12,.53,0,'noise');note(89,45,.22,.38,0,'triangle');note(312,103,.063,.17,0,'square',.18)}
+ if(cue===2){
+  for(let i=0;i<4;i++)note(43+i*4,32+i*3,.13,.22,0,'sawtooth',i*.09);
+  note(39,58,.93,.28,0,'triangle',.29)
  }
- if(shot===8||shot===9)note(62,53,.54,.24,0,'triangle')
 }

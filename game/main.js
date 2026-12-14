@@ -1,4 +1,4 @@
-import {drawIntro,introDuration} from './intro.js';
+import {drawIntro,introDuration,prepareIntro} from './intro.js';
 import {report,color,drawReport} from './report.js';
 import {camera,arena,step,angle,STEP,view,sides} from './engine.js';
 import {ready,scene} from './art.js';
@@ -92,7 +92,7 @@ function page(where){
  for(let el of document.querySelectorAll('.view'))el.hidden=el.id!==where;
  visible('menu',where!=='game');visible('game',where==='game');visible('pause',where==='game');
  $('app').classList.toggle('play',where==='game');$('menu').classList.toggle('small',where!=='home');
- if(where==='setup')settings();
+ if(where==='setup'){prepareIntro();settings()}
  if(where==='home')drawMenu();
  if(where==='join'){$('code').value='';$('code').focus()}
 }
@@ -115,6 +115,7 @@ function clearSession(){
 }
 function leave(msg=''){clearSession();page('home');if(msg)message(msg)}
 function roster(n=count,human=links.length+1,ai=bots,id=0,code=room?.code,team=teams,sp=speed,goal=limit(),list=labels()){
+ prepareIntro(team?id>>1:id,team?id%2:0);
  $('roomcode').textContent=code;const ico=document.createElement('i');ico.innerHTML=pic('copy');$('roomcode').append(ico);
  text('format',(goal?'Deathmatch · '+goal+' fragů':team?'2 proti 2':n===2?'Duel':'Každý sám')+' · '+['Pomalu','Normální','Rychle','Supra'][sp]);
  $('roster').replaceChildren();

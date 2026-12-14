@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js';
-import {report,color,drawReport} from './report.js';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js';
-import {ready,scene} from './art.js';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js';
-import {Wire,dial,openPeer,randomCode} from './rooms.js';
-import {transmit,Client} from './network.js';
-import * as audio from './audio.js';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.0';
+import {report,color,drawReport} from './report.js?v=1.0.0';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.0';
+import {ready,scene} from './art.js?v=1.0.0';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.0';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.0';
+import {transmit,Client} from './network.js?v=1.0.0';
+import * as audio from './audio.js?v=1.0.0';
 
-import {setupDisplay} from './display.js';
+import {setupDisplay} from './display.js?v=1.0.0';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
@@ -422,3 +422,22 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 audio.menu(true,document.hidden);soundIcon();drawMenu();requestAnimationFrame(tick);
 ready.then(()=>{readyOK=true;drawMenu()}).catch(()=>message('Grafiku se nepodařilo načíst. Obnov stránku.',0));
+
+// A home-screen shortcut can resume the same document for days.
+let checkingRelease=false;
+async function checkRelease(){
+ if(checkingRelease||document.hidden||screen!=='home')return;
+ checkingRelease=true;
+ try{
+  const url=new URL('index.html',location.href);
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)return;
+  const html=new DOMParser().parseFromString(await response.text(),'text/html');
+  const latest=html.getElementById('release')?.dataset.version;
+  if(latest&&latest!==$('release').dataset.version&&screen==='home'){
+   url.searchParams.set('v',latest);location.replace(url)
+  }
+ }catch{}finally{checkingRelease=false}
+}
+window.addEventListener('pageshow',checkRelease);
+document.addEventListener('visibilitychange',checkRelease);

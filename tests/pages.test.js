@@ -9,7 +9,7 @@ test('Odkazy nezamíří mimo cestu projektu na GitHub Pages',()=>{
  const html=readFileSync('index.html','utf8');
  for(const [,path] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
   const url=new URL(path,'https://example.org/Tunelers/');
-  assert.ok(url.pathname.startsWith('/Tunelers/')&&existsSync(path),path)
+  assert.ok(url.pathname.startsWith('/Tunelers/')&&existsSync(url.pathname.slice("/Tunelers/".length)),path)
  }
 });
 test('Šestimístný kód vede do správné místnosti',()=>{

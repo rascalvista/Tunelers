@@ -190,3 +190,5 @@ html,body{height:100%;overscroll-behavior:none}
 .mapActions{display:flex;gap:12px}
 .mapActions button{font:inherit;background:#322117;border:1px solid #98774c;color:#ffe4aa;padding:4px 12px}
 #routes[aria-pressed=true]{background:#80531b;color:white;box-shadow:inset 0 -2px #ffc355}
+
+#release{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(7px,env(safe-area-inset-bottom));font:inherit;font-size:15px;line-height:1;color:#e0be90;background:#1a110cdd;padding:3px 6px;pointer-events:none}

@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="game/type.css">
-<link rel="stylesheet" href="game/style.css">
+<link rel="stylesheet" href="game/type.css?v=1.0.0">
+<link rel="stylesheet" href="game/style.css?v=1.0.0">
 <link rel="preload" href="atlas.png" as="image">
 </head>
 <body>
@@ -21,6 +21,7 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tuneler"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
+<small id="release" data-version="1.0.0">Verze 1.0.0</small>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
@@ -93,5 +94,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js"></script>
+<script type="module" src="game/main.js?v=1.0.0"></script>
 </body></html>

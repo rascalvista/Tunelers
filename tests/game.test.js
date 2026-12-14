@@ -120,7 +120,7 @@ test('Po výbuchu zůstávají dlouhé cípy s hlínou mezi nimi',()=>{
  Object.assign(w.players[0],{x:400,y:400,power:0});step(w);
  const rays=w.events.find(e=>e.type==='out').rays;
  assert.ok(rays.some(([x,y])=>Math.hypot(x,y)>42));
- let ring=0;for(let i=0;i<360;i++)ring+=w.g[Math.round(400+35*Math.sin(i))*W+Math.round(400+35*Math.cos(i))];
+ let ring=0;for(let i=0;i<360;i++)ring+=w.g[Math.round(400+48*Math.sin(i))*W+Math.round(400+48*Math.cos(i))];
  assert.ok(ring>0&&ring<300)
 })
 test('Šest letících střel na tank, i mimo obraz, další až po dopadu',()=>{
@@ -214,4 +214,15 @@ test('Fraglimit a úplná mapa s prvním autorem každého vykutaného bodu',()=
   g.fill(1,start,start+n(2));o.fill(n(3),start,start+n(2))
  }
  assert.deepEqual(g,w.g);assert.deepEqual(o,w.owners);
+});
+
+test('Bot s nízkou energií upřednostní návrat před pronásledováním',()=>{
+ const w=arena(2,false,1,[0]),[p,q]=w.players,b=w.bases[0];
+ w.rocks=[];w.g.fill(1);
+ const sign=b.y<H/2?1:-1;
+ p.y+=sign*60;p.power=10;
+ q.x=p.x+50;q.y=p.y;
+ for(let i=0;i<200;i++)step(w);
+ assert.ok(p.alive&&p.power>70);
+ assert.ok(Math.abs(p.y-b.y)<29);
 });

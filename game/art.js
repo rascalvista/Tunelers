@@ -182,8 +182,8 @@ function build(w,x,y){
  bg.save();bg.scale(3,3);
  for(const c of w.craters){
   const u=c.x-x,v=c.y-y;
-  for(let i=0;i<185;i++){
-   const h=hash(i,c.x,c.y),d=3+43*hash(c.y,i,c.x);
+  for(let i=0;i<290;i++){
+   const h=hash(i,c.x,c.y),d=3+59*hash(c.y,i,c.x);
    const cx=Math.round(c.x+Math.cos(i*2.4)*d),cy=Math.round(c.y+Math.sin(i*2.4)*d);
    if(!g[cy*W+cx])continue;
    bg.fillStyle=h>.5?'#381e13':'#080505';
@@ -234,14 +234,19 @@ export function scene(a,w,p,t,effects){
   if(fx.rays){
    const f=dt/1270;
    if(f>=1)continue;
-   for(let j=0;j<520;j++){
+   // Fast hot core, broad sprays and scattered embers. Each particle
+   // has its own velocity and lifetime, with no connected streaks.
+   for(let j=0;j<810;j++){
     const [dx,dy]=fx.rays[j%fx.rays.length];
-    const wave=j%3===0?0:hash(j,fx.n+71)*.24;
-    if(f<wave)continue;
-    const k=(1-(1-(f-wave)/(1-wave))**5)*(.08+hash(j,fx.n)*1.22);
-    const size=Math.ceil((1-f)*(.35+hash(fx.n,j)*2.6))*3;
-    a.fillStyle=f<.1&&j%3===0?'#ffe477':['#ff3011','#ff1804','#c92309','#ff5422','#ff912e'][j%5];
-    a.fillRect(3*Math.round(fx.x-x+dx*k+(hash(j,23)-.5)*15),3*Math.round(fx.y-y+dy*k+(hash(12,j)-.5)*15),size,size)
+    const core=j<150,delay=core?0:hash(j,fx.n+71)*.12;
+    const age=(f-delay)/(core?.22:.35+hash(j,61)*.52);
+    if(age<0||age>=1)continue;
+    const k=(1-(1-age)**3)*Math.sqrt(hash(j,fx.n))*(core?.44:1.55);
+    const scatter=(hash(j,23)-.5)*.51;
+    const size=Math.ceil((1-age)**.58*(core?6:1+hash(fx.n,j)*3.1))*3;
+    a.fillStyle=core&&age<.56?['#fff7b2','#ffbd32','#fff1a1'][j%3]:
+      age>.78?'#b82b0f':['#ff3011','#ff1804','#dc2109','#ff5422','#ff912e'][j%5];
+    a.fillRect(3*Math.round(fx.x-x+(dx-dy*scatter)*k),3*Math.round(fx.y-y+(dy+dx*scatter)*k),size,size)
    }
    continue
   }
@@ -253,12 +258,12 @@ export function scene(a,w,p,t,effects){
    a.fillRect((fx.x-x)*3+Math.cos(j*2.39)*rad,(fx.y-y)*3+Math.sin(j*2.39)*rad,(1-f)*(big?15:6),(1-f)*(big?15:6))
   }
  }
- if(p.alive&&p.power<35)interference(a,t,p.power)
+ if(p.alive&&p.power<=50)interference(a,t,p.power)
 }
 const tv=surface(180,101),noise=pixels(tv),snow=noise.createImageData(180,101);
 let lastPhase=-1;
 function interference(a,t,power){
- const level=(35-power)/35,phase=Math.floor(t/71);
+ const level=(50-power)/50,phase=Math.floor(t/71);
  if(lastPhase!==phase){
   lastPhase=phase;
   for(let i=0;i<snow.data.length;i+=4){

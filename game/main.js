@@ -58,6 +58,11 @@ function sendPart(c){
  c.send({k:'report',seed:world.seed,i:c.part,last:c.part===pieces.length-1,data:pieces[c.part]})
 }
 const keys=new Set();
+function controls(touch){
+ $('touch').style.display=touch?'block':'none';
+ if(!touch&&(stick||fireId!==null))release()
+}
+document.addEventListener('pointerdown',e=>controls(e.pointerType!=='mouse'),true);
 let stick=null,fireId=null,direction=-1;
 function message(t,ms=3800){
  clearTimeout(alertTimer);text('message',t);
@@ -68,7 +73,7 @@ function input(){
  if(paused||stopped||document.hidden)return {dir:-1,fire:false};
  const on=(a,b)=>keys.has(a)||keys.has(b);
  const dx=Number(on('KeyD','ArrowRight'))-Number(on('KeyA','ArrowLeft')),dy=Number(on('KeyS','ArrowDown'))-Number(on('KeyW','ArrowUp'));
- return {dir:direction>=0?direction:dx||dy?angle(dx,dy):-1,fire:fireId!==null||on('Enter','Space')||on('ControlLeft','ControlRight')}
+ return {dir:direction>=0?direction:dx||dy?angle(dx,dy):-1,fire:fireId!==null||keys.has('Space')}
 }
 function tap(){
  if(client)client.send({...input(),fire:true},performance.now());
@@ -357,8 +362,8 @@ document.addEventListener('keydown',e=>{
  if(screen==='join'&&e.key==='Enter'&&e.target===$('code')){$('connect').click();return}
  if(screen!=='game'||paused||stopped)return;
  if(e.code==='Tab'&&!$('watch').hidden){e.preventDefault();watch();return}
- if(['Space','Enter','ControlLeft','ControlRight','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyS','KeyW','KeyD'].includes(e.code)){
-  e.preventDefault();audio.unlock();keys.add(e.code);if(!e.repeat&&input().fire)tap()
+ if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyS','KeyW','KeyD'].includes(e.code)){
+  e.preventDefault();audio.unlock();controls(false);keys.add(e.code);if(!e.repeat&&input().fire)tap()
  }
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -374,7 +379,7 @@ function move(e){
  $('stick').firstChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)'
 }
 game.addEventListener('pointerdown',e=>{
- if(paused||stopped||!world||e.target.closest('button'))return;
+ if(e.pointerType==='mouse'||paused||stopped||!world||e.target.closest('button'))return;
  e.preventDefault();audio.unlock();const [x,y]=point(e);
  game.setPointerCapture(e.pointerId);
  if(x<game.clientWidth/2&&stick===null){

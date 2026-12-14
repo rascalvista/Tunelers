@@ -117,20 +117,54 @@ function reset(w){
  for(const p of w.players)spawn(p,w.bases[p.id]);
 }
 function spawn(p,b){
-  Object.assign(p,{watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
+  Object.assign(p,{watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
 function ai(w,p){
  const b=p.brain,t=w.clock;
+ // Remember the route actually travelled. Nearby revisits erase loops.
+ const dock=w.bases.find(q=>nearBase(p,q,21));
+ if(dock){
+   b.base=dock;b.path=[{x:p.x,y:p.y,cost:0}];
+   if(p.power<55)b.returning=true;
+   if(b.returning){
+     if(p.power<99||((w.limit||dock.id===p.id)&&p.hp<95)){
+       p.input={dir:-1,fire:false};return
+     }
+     b.returning=false;b.exit=null;b.at=0;b.avoid=0
+   }
+ }
+ const home=b.base,route=b.path;
+ if(!b.returning&&dist(p,route.at(-1))>=6){
+   const loop=route.findIndex(q=>dist(q,p)<5);
+   if(loop>=0)route.length=loop+1;
+   else route.push({x:p.x,y:p.y,cost:route.at(-1).cost+dist(p,route.at(-1))})
+ }
+ // A cleared tunnel costs about .01 energy per unit. Allow for tight
+ // turns, soil at bends and a reserve for encounters. Retreat beats pursuit.
+ if(!dock&&(p.power<14+.019*route.at(-1).cost||
+    p.hp<30&&(w.limit||home.id===p.id)&&dist(p,home)<160))b.returning=true;
+ if(b.returning){
+   while(route.length>1&&dist(p,route.at(-1))<4)route.pop();
+   const q=route.length===1&&dist(p,route[0])<4?home:route.at(-1);
+   const d=angle(q.x-p.x,q.y-p.y);
+   let turn=d;
+   if(!p.moving){
+     const foe=w.players.find(e=>e.alive&&e.side!==p.side&&dist(p,e)<19);
+     if(foe&&p.power>6){p.d=angle(foe.x-p.x,foe.y-p.y);p.input={dir:-1,fire:true};return}
+     for(const off of [0,1,-1,2,-2,3,-3,4]){
+       const k=(d+off+8)%8,probe={...p};
+       advance(w,probe,k,false,STEP*w.speed);
+       if(probe.moving){turn=k;break}
+     }
+   }
+   p.input={dir:turn,fire:false};return
+ }
  if(t<b.at)return;
  b.at=t+rand(.11,.23);
- const home=w.limit?w.bases.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b):w.bases[p.id];
  let enemy=w.players.filter(e=>e.side!==p.side&&e.alive&&inside(p,e)).sort((a,c)=>dist(a,p)-dist(c,p))[0];
  if(enemy&&!b.contact){b.react=t+rand(.22,.48);b.contact=true}
  if(!enemy)b.contact=false;
  if(enemy){b.seen={x:enemy.x,y:enemy.y};b.until=t+3.5}
- if(p.power<30||p.hp<30&&dist(p,home)<160&&!enemy)b.returning=true;
- if(b.returning&&p.power>91&&p.hp>94)b.returning=false;
- if(b.returning&&nearBase(p,home,12)){p.input={dir:-1,fire:false};return}
  // Explore nearby unvisited sectors. Only react to evidence inside this view.
  const cell=(x,y)=>Math.floor(x*8/W)+8*Math.floor(y*6/H);
  b.visits.add(cell(p.x,p.y));
@@ -161,18 +195,11 @@ function ai(w,p){
    b.exit??=target.y>=home.y?1:-1;
    p.input={dir:Math.abs(u)>4?(u>0?4:0):b.exit>0?2:6,fire:false};return
  }
- if(!enemy&&b.returning){
-   b.exit=null;
-   if(Math.abs(u)>4){
-     const dir=v>=0?1:-1;
-     target=Math.abs(v)<45?{x:p.x,y:home.y+dir*54}:{x:home.x,y:p.y};
-   }
- }
  let dx=target.x-p.x,dy=target.y-p.y,d=angle(dx,dy),[vx,vy]=dirs[d];
  const off=Math.abs(dx*vy-dy*vx);
  if(enemy&&off>7&&Math.min(Math.abs(dx),Math.abs(dy))<36)d=Math.abs(dx)>Math.abs(dy)?(dy>0?2:6):(dx>0?0:4);
  let fire=!!enemy&&t>b.react&&off<10&&Math.random()>.1;
- if(!enemy&&p.power>50&&t%7<2.1)fire=true;
+ if(!enemy&&p.dig&&p.power>64&&t%7<1)fire=true;
  const pass=k=>{let [x,y]=dirs[k];return fits(w,p.x+x*8,p.y+y*8)&&fits(w,p.x+x*3,p.y+y*3)};
  if(b.avoid>t&&pass(b.turn))d=b.turn;
  else if(!pass(d)||(!p.moving&&p.input.dir>=0&&!(enemy&&off<8))){
@@ -189,30 +216,27 @@ function out(w,p){
  if(!p.alive)return;
  p.deaths++;p.died=w.tick;
  w.craters.push({id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
- // Cut branching, tapering channels along the same paths used by the sparks.
- const rays=[];
- dig(w,p.x,p.y,21);
- const phase=rand(0,6.28);
- for(let i=0;i<19;i++){
-   let a=phase+(i+rand(-.32,.32))*Math.PI*2/19;
-   const length=i%3===0?rand(67,91):rand(28,57),width=rand(4,9);
-   let x=p.x,y=p.y;
-   for(let d=0;d<length;d+=2){
-    a+=rand(-.115,.115);
-    x+=2*Math.cos(a);y+=2*Math.sin(a);
-    if(!fits(w,x,y,.5))break;
-    const r=1+width*(1-d/length)**1.5;
-    dig(w,x,y,r);
-    if(d>21&&Math.random()<.18){
-     let b=a+(Math.random()<.5?-.72:.72);
-     const reach=rand(8,22);for(let q=1;q<reach;q+=2){
-       const u=x+q*Math.cos(b),v=y+q*Math.sin(b);
-       if(!fits(w,u,v,.5))break;
-       dig(w,u,v,3.5-2.6*q/reach);
-     }
-    }
+ // Broad overlapping bursts with short torn edges and detached splashes.
+ // Stop each burst at solid geometry. Keep the same offsets for remote FX.
+ const rays=[],phase=rand(0,6.28);
+ dig(w,p.x,p.y,25);
+ for(let i=0;i<32;i++){
+   const a=phase+(i+rand(-.48,.48))*Math.PI/16;
+   const length=(i%10===0||Math.random()<.14)?rand(52,76):rand(23,48);
+   const width=rand(10,18),dx=Math.cos(a),dy=Math.sin(a);
+   let d=0;
+   for(;d<length;d+=3){
+     const x=p.x+dx*d,y=p.y+dy*d;
+     if(!fits(w,x,y,1))break;
+     if(d>14)dig(w,x,y,Math.min(14,2+width*(1-d/length)**.64*rand(.72,1.18)))
    }
-   rays.push([Math.round(x-p.x),Math.round(y-p.y)])
+   rays.push([Math.round(dx*d),Math.round(dy*d)]);
+   if(d<length)continue;
+   for(let j=0;j<2;j++){
+     const l=d+rand(4,23),s=rand(-8,8);
+     const x=p.x+dx*l-dy*s,y=p.y+dy*l+dx*s;
+     if(fits(w,x,y,3))dig(w,x,y,rand(1,3.8))
+   }
  }
  w.rev++;p.alive=false;p.moving=false;p.dig=false;event(w,'out',p.x,p.y,p.id);w.events.at(-1).rays=rays}
 export function step(w){

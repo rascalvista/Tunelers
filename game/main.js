@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.0';
-import {report,color,drawReport} from './report.js?v=1.0.0';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.0';
-import {ready,scene} from './art.js?v=1.0.0';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.0';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.0';
-import {transmit,Client} from './network.js?v=1.0.0';
-import * as audio from './audio.js?v=1.0.0';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.1';
+import {report,color,drawReport} from './report.js?v=1.0.1';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.1';
+import {ready,scene} from './art.js?v=1.0.1';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.1';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.1';
+import {transmit,Client} from './network.js?v=1.0.1';
+import * as audio from './audio.js?v=1.0.1';
 
-import {setupDisplay} from './display.js?v=1.0.0';
+import {setupDisplay} from './display.js?v=1.0.1';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));

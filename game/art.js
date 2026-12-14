@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.0';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.1';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -40,9 +40,10 @@ export const ready=atlas.decode().then(()=>{
 export function tank(a,x,y,side,mark,d,s,move=false,t=0){
  if(!sprites.length)return;
  a.save();a.translate(Math.round(x),Math.round(y));a.rotate(d*Math.PI/4);
+ const spriteTop=-s*.91*50.5/118; // Centre the painted muzzle on the firing axis.
  const sprite=sprites[side*2+mark];
- a.drawImage(sprite,0,0,139,118,-s*.54,-s*.44,s*1.08,s*.91);
- a.drawImage(sprite,139,0,57,118,s*.54,-s*.44,s*.44*BARREL,s*.91);
+ a.drawImage(sprite,0,0,139,118,-s*.54,spriteTop,s*1.08,s*.91);
+ a.drawImage(sprite,139,0,57,118,s*.54,spriteTop,s*.44*BARREL,s*.91);
  if(move)for(let k=0;k<6;k++){
   a.fillStyle='#ffedcd72';
   let i=((k*3+Math.floor(t/48))%17-8)*s/20;

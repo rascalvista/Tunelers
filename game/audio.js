@@ -1,4 +1,4 @@
-import {renderMarch,rate} from './music.js?v=1.0.0';
+import {renderMarch,rate} from './music.js?v=1.0.1';
 let ctx,master,track,source,level,inMenu=false,hidden=false;
 export let musicOff=localStorage.getItem('tn-music')==='1';
 export function menu(active,background=false){

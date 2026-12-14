@@ -296,6 +296,15 @@ function out(w,p){
  }
 }
 export function blastDelay(distance){return Math.max(0,Math.ceil((distance-6)*.60))}
+export function hitsHull(p,shot){
+ const x=shot.x-p.x,y=shot.y-p.y;
+ if(x*x+y*y<64)return true;
+ const [dx,dy]=dirs[p.d];
+ // Rounded track corners, measured along the rotated hull.
+ const along=Math.max(0,Math.abs(x*dx+y*dy)-6.8);
+ const across=Math.max(0,Math.abs(y*dx-x*dy)-5.8);
+ return along*along+across*across<=4
+}
 export function step(w){
  if(w.status==='end')return;
  w.tick++;
@@ -352,7 +361,7 @@ export function step(w){
    for(let k=0;k<n;k++){
     s.x+=dx*travel/n;s.y+=dy*travel/n;
     if(!fits(w,s.x,s.y,1)){event(w,'stone',s.x,s.y,s.owner);return false}
-    const target=w.players.find(p=>p.alive&&p.side!==owner.side&&dist(p,s)<8);
+    const target=w.players.find(p=>p.alive&&p.side!==owner.side&&hitsHull(p,s));
     if(target){
       if(target.shield>w.tick)return false;
       target.hp=Math.max(0,target.hp-20);event(w,'hit',s.x,s.y,target.id);

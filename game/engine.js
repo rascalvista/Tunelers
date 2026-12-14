@@ -72,12 +72,12 @@ export function advance(w,p,d,fire,dt) {
  }
  if(!p.moving)p.dig=false;
 }
-export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner){
+export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner,opened){
  let changed=false;
  for(let j=Math.max(EDGE,Math.ceil(y-r));j<=Math.min(H-1-EDGE,y+r);j++){
    let span=Math.sqrt(r*r-(y-j)**2);
    for(let i=Math.max(EDGE,Math.ceil(x-span));i<=Math.min(W-1-EDGE,x+span);i++){
-     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;if(owners&&owner){owners[n]=owner.id+1;owner.dug++}changed=true}
+     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;if(opened)opened.push(n);if(owners&&owner){owners[n]=owner.id+1;owner.dug++}changed=true}
    }
  }
  return changed;
@@ -85,7 +85,7 @@ export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner){
 export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.random()*1e7),limit=0,labels=[]){
  if(limit)teams=false;
  const spacing=rand(count===2?360:250,count===2?520:355);
- const w={limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
+ const w={blastQueue:new Map(),limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
   scores:Array(teams&&count===4?2:count).fill(0),round:1,status:'play',wait:0,winner:-1,rev:1,serial:0};
  for(let i=0;i<count;i++){
   let b,attempts=0;
@@ -211,10 +211,10 @@ function ai(w,p){
  p.input={dir:d,fire};
 }
 function event(w,type,x,y,id){w.events.push({n:++w.serial,type,x:x|0,y:y|0,id,t:w.tick})}
-function dig(w,x,y,r,owner){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner))w.rev++}
+function dig(w,x,y,r,owner,opened){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner,opened))w.rev++}
 const blastHash=(x,y,n=0)=>{let v=Math.imul(x,1597334677)^Math.imul(y,3812015801)^n;v=Math.imul(v^v>>>16,0x45d9f3b);return ((v^v>>>16)>>>0)/4294967296};
 // Store local offsets as pairs of characters to keep multiplayer frames small.
-function blastImpacts(w, event, rays){
+function blastImpacts(w, event, rays, opened){
  const reach=132;
  const nearby={rocks:w.rocks.filter(r=>dist(r,event)<=reach+r.r),
    bases:w.bases.filter(b=>dist(b,event)<=reach+52)};
@@ -232,7 +232,7 @@ function blastImpacts(w, event, rays){
      x=nx;y=ny;
    }
    const radius=1.5+2.5*blastHash(j,event.n+17);
-   carve(w.g,x,y,radius,nearby.rocks,nearby.bases);
+   carve(w.g,x,y,radius,nearby.rocks,nearby.bases,null,null,opened);
    offsets+=String.fromCharCode(256+x-event.x,256+y-event.y);
  }
  return offsets
@@ -243,8 +243,8 @@ function out(w,p){
  w.craters.push({id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
  // Broad overlapping bursts with short torn edges and detached splashes.
  // Stop each burst at solid geometry. Keep the same offsets for remote FX.
- const rays=[],phase=rand(0,6.28);
- dig(w,p.x,p.y,25);
+ const opened=[],rays=[],phase=rand(0,6.28);
+ dig(w,p.x,p.y,25,null,opened);
  for(let i=0;i<32;i++){
    const a=phase+(i+rand(-.48,.48))*Math.PI/16;
    const length=(i%10===0||Math.random()<.14)?rand(52,76):rand(23,48);
@@ -253,22 +253,43 @@ function out(w,p){
    for(;d<length;d+=3){
      const x=p.x+dx*d,y=p.y+dy*d;
      if(!fits(w,x,y,1))break;
-     if(d>14)dig(w,x,y,Math.min(14,2+width*(1-d/length)**.64*rand(.72,1.18)))
+     if(d>14)dig(w,x,y,Math.min(14,2+width*(1-d/length)**.64*rand(.72,1.18)),null,opened)
    }
    rays.push([Math.round(dx*d),Math.round(dy*d)]);
    if(d<length)continue;
    for(let j=0;j<2;j++){
      const l=d+rand(4,23),s=rand(-8,8);
      const x=p.x+dx*l-dy*s,y=p.y+dy*l+dx*s;
-     if(fits(w,x,y,3))dig(w,x,y,rand(1,3.8))
+     if(fits(w,x,y,3))dig(w,x,y,rand(1,3.8),null,opened)
    }
  }
  w.rev++;p.alive=false;p.moving=false;p.dig=false;event(w,'out',p.x,p.y,p.id);const blast=w.events.at(-1);
- blast.rays=rays;blast.impacts=blastImpacts(w,blast,rays)
+ blast.rays=rays;blast.impacts=blastImpacts(w,blast,rays,opened);
+ // The footprint was generated against solid geometry. Release only fresh
+ // soil, in distance order; previously dug tunnels always stay open.
+ for(const n of opened){
+   const distance=Math.hypot(n%W-blast.x,Math.floor(n/W)-blast.y);
+   const delay=blastDelay(distance);
+   if(delay===0)continue;
+   w.g[n]=0;
+   const tick=w.tick+delay;
+   if(!w.blastQueue.has(tick))w.blastQueue.set(tick,[]);
+   w.blastQueue.get(tick).push(n)
+ }
 }
+export function blastDelay(distance){return Math.max(0,Math.ceil((distance-6)*.60))}
 export function step(w){
  if(w.status==='end')return;
  w.tick++;
+ const cells=w.blastQueue.get(w.tick);
+ if(cells){
+   for(const n of cells)w.g[n]=1;
+   w.blastQueue.delete(w.tick);w.rev++
+ }
+ if(w.status==='finishing'){
+   if(!w.blastQueue.size)w.status='end';
+   return
+ }
  if(w.status==='round'){
    if((w.wait-=STEP)<=0){w.round++;reset(w)}
    return
@@ -303,7 +324,7 @@ export function step(w){
    if(p.power<=0){p.power=0;out(w,p)}
  }
  w.shots=w.shots.filter(s=>{
-   if(w.status==='end')return false;
+   if(w.status==='end'||w.status==='finishing')return false;
    let owner=w.players[s.owner];
    // Sweep the barrel on frame one so a wall touching the hull still blocks fire.
    const travel=s.age===0?MUZZLE:dt*174;
@@ -319,7 +340,7 @@ export function step(w){
       target.hp=Math.max(0,target.hp-20);event(w,'hit',s.x,s.y,target.id);
       if(!target.hp){
         out(w,target);owner.kills++;
-        if(w.limit&&++w.scores[owner.side]>=w.limit){w.winner=owner.side;w.status='end'}
+        if(w.limit&&++w.scores[owner.side]>=w.limit){w.winner=owner.side;w.status=w.blastQueue.size?'finishing':'end'}
       }return false;
     }
     if(!carved(w.g,s.x,s.y)){dig(w,s.x,s.y,5,owner);event(w,'soil',s.x,s.y,s.owner);return false}
@@ -331,7 +352,7 @@ export function step(w){
  if(left.size<=1){
    w.winner=left.size?[...left][0]:-1;
    if(w.winner>=0)w.scores[w.winner]++;
-   w.status=w.scores[w.winner]>=3?'end':'round';w.wait=3.2;
+   w.status=w.scores[w.winner]>=3?(w.blastQueue.size?'finishing':'end'):'round';w.wait=3.2;
  }
 }
 export function camera(w,id){

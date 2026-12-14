@@ -1,4 +1,4 @@
-import {BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -238,14 +238,15 @@ export function scene(a,w,p,t,effects){
    // has its own velocity and lifetime, with no connected streaks.
    for(let j=0;j<810;j++){
     const [rayX,rayY]=fx.rays[j%fx.rays.length];
-    const core=j<150,delay=core?0:hash(j,fx.n+71)*.12;
-    const age=(f-delay)/(core?.22:.35+hash(j,61)*.52);
-    if(age<0||age>=1)continue;
-    const k=1-(1-age)**3;
+    const core=j<150;
     const scale=Math.sqrt(hash(j,fx.n))*(core?.44:1.55);
     const scatter=(hash(j,23)-.5)*.51;
     const dx=fx.impacts?fx.impacts.charCodeAt(2*j)-256:(rayX-rayY*scatter)*scale;
     const dy=fx.impacts?fx.impacts.charCodeAt(2*j+1)-256:(rayY+rayX*scatter)*scale;
+    const travelMs=Math.max(60,blastDelay(Math.hypot(dx,dy))*1000/60);
+    const k=Math.min(1,dt/travelMs);
+    const age=dt/(travelMs+110+hash(j,61)*55);
+    if(age>=1)continue;
     const size=Math.ceil((1-age)**.58*(core?6:1+hash(fx.n,j)*3.1))*3;
     a.fillStyle=core&&age<.56?['#fff7b2','#ffbd32','#fff1a1'][j%3]:
       age>.78?'#b82b0f':['#ff3011','#ff1804','#dc2109','#ff5422','#ff912e'][j%5];

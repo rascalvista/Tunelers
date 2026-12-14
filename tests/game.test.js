@@ -82,7 +82,7 @@ test('Skalní lem uzavírá všechny čtyři strany i po výbuchu',()=>{
  for(let i=0;i<W;i++)for(let y of [12,H-12])assert.equal(fits(w,i,y,1),false);
  for(let i=0;i<H;i++)for(let x of [12,W-12])assert.equal(fits(w,x,i,1),false);
  w.rocks=w.rocks.filter(k=>k.edge);const p=w.players[0];Object.assign(p,{x:34,y:280,power:0});
- step(w);assert.equal(w.craters.length,1);assert.equal(w.g[280*W+48],1);
+ step(w);assert.equal(w.craters.length,1);for(let i=0;i<8;i++)step(w);assert.equal(w.g[280*W+48],1);
  assert.ok(w.events.some(e=>e.type==='out'));
  for(let y=250;y<310;y++)for(let x=0;x<12;x++)assert.equal(w.g[y*W+x],0);
  for(let i=0;i<200;i++)step(w);
@@ -120,6 +120,7 @@ test('Po výbuchu zůstávají dlouhé cípy s hlínou mezi nimi',()=>{
  Object.assign(w.players[0],{x:400,y:400,power:0});step(w);
  const rays=w.events.find(e=>e.type==='out').rays;
  assert.ok(rays.some(([x,y])=>Math.hypot(x,y)>42));
+ for(let i=0;i<90;i++)step(w);
  let ring=0;for(let i=0;i<360;i++)ring+=w.g[Math.round(400+60*Math.sin(i))*W+Math.round(400+60*Math.cos(i))];
  assert.ok(ring>0&&ring<300)
 })
@@ -206,7 +207,7 @@ test('Fraglimit a úplná mapa s prvním autorem každého vykutaného bodu',()=
  Object.assign(p,{x:300,y:300,input:{dir:0,fire:false}});
  Object.assign(q,{x:400,y:300,hp:20});
  w.shots.push({x:396,y:300,d:0,owner:0,age:1});
- step(w);assert.equal(w.status,'end');assert.equal(w.winner,0);
+ step(w);assert.equal(w.status,'finishing');for(let i=0;i<90;i++)step(w);assert.equal(w.status,'end');assert.equal(w.winner,0);
  assert.equal(p.kills,1);assert.equal(q.deaths,1);assert.ok(p.dug>0);
  const {runs}=report(w),g=new Uint8Array(W*H),o=new Uint8Array(W*H);
  for(let i=0;i<runs.length;i+=4){
@@ -232,6 +233,10 @@ test('Každý dopad prskance odkryje hlínu a balvan zastaví let',()=>{
  Object.assign(w.players[0],{x:400,y:400,power:0});step(w);
  const blast=w.events.find(e=>e.type==='out');
  assert.equal(blast.impacts.length,1620);
+ const area=()=>w.g.reduce((sum,v)=>sum+v,0);
+ const start=area();for(let i=0;i<15;i++)step(w);
+ const middle=area();for(let i=0;i<75;i++)step(w);
+ assert.ok(start<middle&&middle<area());
  for(let i=0;i<blast.impacts.length;i+=2){
   const x=blast.x+blast.impacts.charCodeAt(i)-256,y=blast.y+blast.impacts.charCodeAt(i+1)-256;
   assert.equal(w.g[y*W+x],1);

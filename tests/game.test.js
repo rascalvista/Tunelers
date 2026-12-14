@@ -253,3 +253,31 @@ test('Respawn vynechá základnu s obráncem u stěny i hlídaný výjezd',()=>{
  Object.assign(p,{alive:false,died:-210});step(w);
  assert.equal(p.x,c.x);assert.equal(p.y,c.y)
 })
+test('Retro kámen: pouze zásahy lidí, přesně 23, pocta jednou pro všechny',()=>{
+ const w=arena(4,false,1,[3]);
+ const rock=w.tributeRock;
+ assert.deepEqual(w.rocks.filter(r=>r.retro),[rock]);
+ assert.equal(view(w,0).tributeAt,null);
+ // A shot starting inside the obstacle isolates actual impact handling from map travel.
+ const impact=(r,owner)=>{w.shots.push({x:r.x,y:r.y,d:0,owner,age:1});step(w)};
+ impact(w.rocks.find(r=>!r.retro&&!r.edge),0);
+ impact(rock,3);
+ assert.equal(w.tributeHits,0);
+ for(let i=0;i<22;i++)impact(rock,i%2);
+ assert.equal(w.tributeAt,null);
+ impact(rock,1);
+ assert.equal(w.tributeAt,w.tick);
+ const marker=w.tributeAt;
+ impact(rock,0);
+ assert.equal(w.tributeHits,23);
+ assert.equal(w.tributeAt,marker);
+ assert.ok(w.rocks.includes(rock));
+ w.players[2].x=rock.x<750?1450:50;
+ for(let id=0;id<4;id++){
+   const packets=[];transmit(w,{id,send:p=>packets.push(p)},true);
+   assert.equal(packets.at(-1).frame.tributeAt,marker);
+   assert.equal('tributeHits' in packets.at(-1).frame,false)
+ }
+ assert.equal(view(w,2).rocks.some(r=>r.retro),false);
+ assert.equal(arena().tributeAt,null);
+});

@@ -108,6 +108,9 @@ export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.r
   if(!group.length){i--;continue}
   w.rocks.push(...group)
  }
+ // The first six formations are single, isolated boulders.
+ w.tributeRock=w.rocks[Math.floor(rand(0,6))];w.tributeRock.retro=true;
+ w.tributeHits=0;w.tributeAt=null;
  w.rocks.push(...rim(seed));
  reset(w);
  return w;
@@ -360,7 +363,13 @@ export function step(w){
    let n=Math.ceil(travel);
    for(let k=0;k<n;k++){
     s.x+=dx*travel/n;s.y+=dy*travel/n;
-    if(!fits(w,s.x,s.y,1)){event(w,'stone',s.x,s.y,s.owner);return false}
+    if(!fits(w,s.x,s.y,1)){
+      const rock=w.tributeRock;
+      if(rock&&!owner.bot&&w.tributeAt===null&&
+         (rock.x-s.x)**2+(rock.y-s.y)**2<(rock.r+1)**2&&
+         ++w.tributeHits===23)w.tributeAt=w.tick;
+      event(w,'stone',s.x,s.y,s.owner);return false
+    }
     const target=w.players.find(p=>p.alive&&p.side!==owner.side&&hitsHull(p,s));
     if(target){
       if(target.shield>w.tick)return false;
@@ -389,7 +398,7 @@ export function camera(w,id){
 }
 export function view(w,id){
  const p=camera(w,id),visible=o=>inside(p,o,10);
- return {limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+ return {tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
   alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig})=>({id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
   shots:w.shots.filter(visible).map(s=>({...s})),events:w.events.filter(e=>inside(p,e)),bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }

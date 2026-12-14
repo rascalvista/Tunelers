@@ -1,13 +1,13 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.1';
-import {report,color,drawReport} from './report.js?v=1.0.1';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.1';
-import {ready,scene} from './art.js?v=1.0.1';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.1';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.1';
-import {transmit,Client} from './network.js?v=1.0.1';
-import * as audio from './audio.js?v=1.0.1';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.2';
+import {report,color,drawReport} from './report.js?v=1.0.2';
+import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.2';
+import {ready,scene} from './art.js?v=1.0.2';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.2';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.2';
+import {transmit,Client} from './network.js?v=1.0.2';
+import * as audio from './audio.js?v=1.0.2';
 
-import {setupDisplay} from './display.js?v=1.0.1';
+import {setupDisplay} from './display.js?v=1.0.2';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
@@ -19,6 +19,7 @@ const a=$('screen').getContext('2d',{alpha:false});a.imageSmoothingEnabled=false
 const text=(el,v)=>{if($(el).textContent!==v)$(el).textContent=v};
 const visible=(el,v)=>{$(el).hidden=!v};
 let dm=false,nick='',summary=null,pieces=[],wanted=null,endAt=0;
+let tributeUntil=0;
 const clean=v=>typeof v==='string'?v.normalize().replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,14):'';
 try{nick=clean(localStorage.tunelerName)}catch{}
 for(const id of ['nick','guestNick']){
@@ -214,7 +215,7 @@ function begin(side=0,mark=0){
  summary=null;pieces=[];wanted=null;endAt=0;
  for(const id of ['stats','backMap','watch','atlas'])visible(id,false);
  page('game');lastEvent=0;lastDirt=0;lastFrame=performance.now();lag=0;effects=[];paused=stopped=false;notice='';noticeUntil=0;
- visible('overlay',false);visible('pause',true);text('notice','');text('net','');
+ visible('overlay',false);visible('pause',true);text('notice','');text('net','');tributeUntil=0;visible('tribute',false);
  a.fillStyle='#160c09';a.fillRect(0,0,720,405)
 }
 function launch(rematch=false){
@@ -316,6 +317,8 @@ function tick(now,background=false){
     }
     const label=world.status==='round'?winner(world)+' · '+Math.ceil(world.wait):stopped?(summary?'':'Načítám mapu…'):!p.alive?(world.limit?'Návrat za '+Math.ceil((210-world.tick+p.died)/60)+' s':'Tvůj tank je vyřazený'):now<noticeUntil?notice:'';
     text('notice',label);
+    if(!tributeUntil&&world.tributeAt!=null)tributeUntil=now+5000;
+    visible('tribute',now<tributeUntil);
    }
   }
  }

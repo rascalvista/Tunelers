@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.1';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.2';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -122,6 +122,15 @@ function stone(a,x,y,r,n){
  else a.drawImage(geology(n),-r*1.14,-r*1.14,2.28*r,2.28*r);
  a.restore()
 }
+// An original stepped silhouette in the simple palette of DOS-era rocks.
+function retroStone(a,x,y,r){
+ const rows=[[11,16],[9,17],[7,17],[5,18],[4,17],[2,16],[0,13],[1,11],[3,8]];
+ const u=2*r/18,v=1.6*r/rows.length;
+ a.fillStyle='#777b7e';
+ for(const [i,[l,h]] of rows.entries())a.fillRect(Math.round(x-r+l*u),Math.round(y-.8*r+i*v),Math.ceil((h-l)*u),Math.ceil(v));
+ a.fillStyle='#aeb5b6';
+ for(const [i,[l,h]] of rows.slice(0,-1).entries())a.fillRect(Math.round(x-r+l*u),Math.round(y-.8*r+i*v),Math.ceil((h-l-1)*u),Math.ceil(v));
+}
 function base(a,x,y,b){
  a.save();a.translate(x,y);
  const col=b.neutral?'#bcbec7':paint[b.side];
@@ -193,6 +202,7 @@ function build(w,x,y){
  }
  for(let b of w.bases)base(bg,b.x-x,b.y-y,b);
  for(let k of w.rocks)if(Math.abs(k.x-x-128)<156&&Math.abs(k.y-y-76)<100){
+  if(k.retro){retroStone(bg,k.x-x,k.y-y,k.r);continue}
   bg.fillStyle='#20191c';bg.beginPath();bg.arc(k.x-x,k.y-y,k.r*.9,0,Math.PI*2);bg.fill();
   stone(bg,k.x-x,k.y-y,k.r,Math.floor(hash(k.x,k.y,w.seed)*100000));
  }

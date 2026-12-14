@@ -85,6 +85,13 @@ h1{font-size:clamp(28px,4.2vh,38px);color:#ffc450;margin:0;text-shadow:0 3px #65
 @media(max-height:470px){#menu.small{overflow:auto;justify-content:safe center;padding:8px 0}#menu.small .view{width:min(69vw,430px)}#menu.small #help{width:min(80vw,680px)}#menu.small h1{font-size:20px}#menu.small #lobby h1{display:none}#tools{top:6px;right:6px;gap:5px}#menu.small #help p{font-size:18px}#home{gap:7px}.sub{margin-top:6px;font-size:14px}#logo{width:69vh}header{margin-bottom:12px}.help{margin-top:0}.choices button{min-height:38px}#menu.small #lobby{gap:4px}#menu.small #setup{gap:4px}}
 @media(max-width:370px){.choices{gap:3px}.choices button{padding:2px;font-size:17px}.guide{font-size:18px}.block{font-size:23px}#tools{top:8px;right:8px}}
 
+#feed,#ammo{position:absolute;pointer-events:none;color:#ffdc91;font-size:clamp(16px,4cqh,23px);text-shadow:1px 2px #090606}
+#feed{top:calc(4% + 28px);left:max(2%,var(--left));max-width:48%}
+#feed div,#ammo:not(:empty){background:#100807cf;padding:2px 7px;margin-bottom:2px}
+#feed span{display:inline-block;vertical-align:bottom;max-width:19cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ammo{top:3%;left:50%;transform:translateX(-50%)}
+#mine{position:absolute;bottom:calc(16% + min(23cqh,16cqw));right:max(7%,var(--right));min-height:44px;background:#1a110bd9;color:#ffdc91;border:2px solid #986339;padding:4px 9px;font-size:clamp(17px,3.8cqh,24px)}
+#game:has(#overlay:not([hidden])) #mine,#game:has(#cinema:not([hidden])) #mine{display:none}
 
 /* The document tracks the visible browser viewport as navigation bars move. */
 html,body{height:100%;overscroll-behavior:none}

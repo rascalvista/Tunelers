@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="game/type.css?v=1.0.6">
-<link rel="stylesheet" href="game/style.css?v=1.0.6">
+<link rel="stylesheet" href="game/type.css?v=1.0.7">
+<link rel="stylesheet" href="game/style.css?v=1.0.7">
 <link rel="preload" href="atlas.png" as="image">
 </head>
 <body>
@@ -21,7 +21,7 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tuneler"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
-<small id="release" data-version="1.0.6">Verze 1.0.6</small>
+<small id="release" data-version="1.0.7">Verze 1.0.7</small>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
@@ -78,9 +78,11 @@
 <h1>Jak se hraje</h1>
 <div class="guide">
 <p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
-<p><b>Deathmatch</b> Každý sám. Za zničený tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1,5 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
+<p><b>Deathmatch</b> Každý sám nebo 2 na 2 se společným skóre. Za zničený nepřátelský tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1,5 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
 <p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
-<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Spoluhráče nezraníš.</p>
+<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Palba spoluhráče nezraní.</p>
+<p><b>Bedny</b> V hlíně najdeš minu nebo 10 střel do kanónu. Každá střela ubere půl štítu, nabíjení trvá 2 s. Pak se vrátí laser.</p>
+<p><b>Miny</b> Stiskni M nebo tlačítko Mina. Po 3 s je nebezpečná všem, vidí ji jen tvůj tým. Můžeš mít dvě v terénu. V DM dostaneš jednu na začátku zápasu.</p>
 <p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
 </div><button class="block amber" data-action="back">Rozumím</button>
 </div>
@@ -91,6 +93,7 @@
 <div id="hud"><div class="meter" id="health"><i data-pic="shield"></i><div></div></div><div id="score"></div><div class="meter" id="energy"><div></div><i data-pic="bolt"></i></div></div>
 </div>
 <div id="touch"><div id="stick"><div></div></div><div id="fire"><i data-pic="hit"></i></div></div>
+<div id="feed"></div><div id="ammo"></div><button hidden id="mine" data-action="mine">Mina</button>
 <div id="net"></div><div id="notice"></div>
 <div hidden id="tribute" role="status"><strong>FOR GEOFF SILVERTON</strong><span>Thanks for digging the first tunnel.</span><span>1991</span></div>
 <button hidden id="watch" data-action="watch"></button>
@@ -113,5 +116,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js?v=1.0.6"></script>
+<script type="module" src="game/main.js?v=1.0.7"></script>
 </body></html>

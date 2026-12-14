@@ -1,19 +1,19 @@
-import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.6';
-import {report,color,drawReport} from './report.js?v=1.0.6';
-import {camera,arena,step,angle,STEP,view,sides} from './engine.js?v=1.0.6';
-import {ready,scene} from './art.js?v=1.0.6';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.6';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.6';
-import {transmit,Client} from './network.js?v=1.0.6';
-import * as audio from './audio.js?v=1.0.6';
+import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
+import {report,color,drawReport} from './report.js?v=1.0.7';
+import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.7';
+import {ready,scene} from './art.js?v=1.0.7';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.7';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';
+import {transmit,Client} from './network.js?v=1.0.7';
+import * as audio from './audio.js?v=1.0.7';
 
-import {setupDisplay} from './display.js?v=1.0.6';
+import {setupDisplay} from './display.js?v=1.0.7';
 
 init();
 const toggleDisplay=setupDisplay($('full'),$('install'));
 let screen='home',kind='solo',count=2,teams=false,speed=1;
 let peer=null,room=null,links=[],pending=[],gen=0,bots=0,localID=0,wire=null,client=null,world=null;
-let effects=[],lastEvent=0,lastDirt=0,lastFrame=0,lag=0,stopped=false,paused=false,notice='',noticeUntil=0,alertTimer,joined=false,readyOK=false;
+let effects=[],lastEvent=0,lastPickup=-1,lastFrame=0,lag=0,stopped=false,paused=false,notice='',noticeUntil=0,alertTimer,joined=false,readyOK=false;
 const a=$('screen').getContext('2d',{alpha:false});a.imageSmoothingEnabled=false;
 
 const text=(el,v)=>{if($(el).textContent!==v)$(el).textContent=v};
@@ -99,8 +99,9 @@ function page(where){
 }
 function settings(){
  text('modeTitle',kind==='solo'?'Hra s boty':'Založit hru');
- if(count!==4||dm)teams=false;visible('limitRow',dm);
- visible('modes',count===4&&!dm);
+ if(count!==4)teams=false;visible('limitRow',dm);
+ visible('modes',count===4);
+ $('modes').lastElementChild.textContent=dm?'Team DM 2 na 2':'2 proti 2';
  for(let [key,val] of [['dm',+dm],['speed',speed],['count',count],['teams',+teams]])for(let b of document.querySelectorAll('[data-'+key+']'))b.setAttribute('aria-pressed',+b.dataset[key]===val);
  text('create',kind==='solo'?'Spustit hru':'Vytvořit místnost')
 }
@@ -118,7 +119,7 @@ function leave(msg=''){clearSession();page('home');if(msg)message(msg)}
 function roster(n=count,human=links.length+1,ai=bots,id=0,code=room?.code,team=teams,sp=speed,goal=limit(),list=labels()){
  prepareIntro(team?id>>1:id,team?id%2:0);
  $('roomcode').textContent=code;const ico=document.createElement('i');ico.innerHTML=pic('copy');$('roomcode').append(ico);
- text('format',(goal?'Deathmatch · '+goal+' fragů':team?'2 proti 2':n===2?'Duel':'Každý sám')+' · '+['Pomalu','Normální','Rychle','Supra'][sp]);
+ text('format',(goal?(team?'Team DM · ':'Deathmatch · ')+goal+' fragů':team?'2 proti 2':n===2?'Duel':'Každý sám')+' · '+['Pomalu','Normální','Rychle','Supra'][sp]);
  $('roster').replaceChildren();
  for(let i=0;i<n;i++){
    const el=document.createElement('div');el.className='slot';
@@ -158,6 +159,11 @@ function onHost(c,m){
  if(m.k==='name'&&c.nick===undefined){c.nick=clean(m.name);if(world&&c.nick)world.players[c.id].name=c.nick;refreshLobby();return}
  if(m.k==='watch'&&world&&!world.players[c.id].alive&&Number.isInteger(m.id)&&world.players[m.id]?.alive){world.players[c.id].watch=m.id;return}
  if(m.k==='part'&&world?.status==='end'&&m.seed===world.seed&&m.i===c.part&&++c.part<pieces.length){sendPart(c);return}
+ if(m.k==='mine'&&world?.status==='play'&&m.seed===world.seed&&m.round===world.round){
+  const player=world.players[c.id];
+  if(player?.alive)player.place=true;
+  return
+ }
  if(m.k!=='input'||!world||!Number.isInteger(m.n)||m.n<=(c.ack||0)||!Number.isInteger(m.dir)||m.dir< -1||m.dir>7||!Number.isFinite(m.time))return;
  c.ack=m.n;c.inputTick=world.tick;c.pong=m.time;c.lastInput=performance.now();
  const p=world.players[c.id];if(p){p.input={dir:m.dir,fire:m.fire===true};if(Number.isSafeInteger(m.burst)&&m.burst>(c.burst||0)){c.burst=m.burst;p.tap=true}}
@@ -214,7 +220,7 @@ function begin(side=0,mark=0){
  showRoutes=false;introAt=performance.now();introSide=side;introMark=mark;introShot=-1;visible('cinema',true);visible('skipIntro',kind==='solo');
  summary=null;pieces=[];wanted=null;endAt=0;
  for(const id of ['stats','backMap','watch','atlas'])visible(id,false);
- page('game');lastEvent=0;lastDirt=0;lastFrame=performance.now();lag=0;effects=[];paused=stopped=false;notice='';noticeUntil=0;
+ page('game');lastEvent=0;lastPickup=-1;lastFrame=performance.now();lag=0;effects=[];paused=stopped=false;notice='';noticeUntil=0;
  visible('overlay',false);visible('pause',true);text('notice','');text('net','');tributeUntil=0;visible('tribute',false);
  a.fillStyle='#160c09';a.fillRect(0,0,720,405)
 }
@@ -238,7 +244,7 @@ function overlay(on,ended=false){
  text('result',title);
  const info=ended?('Kopání = podíl na nových chodbách'+(kind==='guest'?(wire?.dead?' · Zakladatel odešel.':' · O odvetě rozhoduje zakladatel.'):'')):
  kind==='solo'?'Hra s boty je pozastavená.':kind==='host'?'Zápas pokračuje. Odchodem ukončíš hru všem.':'Zápas pokračuje. Po odchodu tě zastoupí bot.';
- text('details',info);
+ text('details',ended&&world.teams&&world.limit?'Modří '+world.scores[0]+' ∶ '+world.scores[1]+' Zelení · '+info:info);
  visible('again',ended&&kind!=='guest');visible('resume',!ended);text('quit',ended?'Hlavní menu':'Ukončit hru')
 }
 function winner(w,end=false){
@@ -248,13 +254,49 @@ function winner(w,end=false){
  if(!w.teams)return (end?'Vítěz zápasu · ':'Vítěz kola · ')+(w.labels?.[w.winner]||w.players[w.winner].name);
  return sides[w.winner]+(end?' vyhráli zápas':' vyhráli kolo')
 }
+function dropMine(){
+ if(paused||stopped||introAt!==null||world?.status!=='play')return;
+ const p=world.players.find(o=>o.id===localID);
+ if(!p?.alive)return;
+ if(!p.stock){toast('Nemáš minu',1000);return}
+ if((world.placed??world.mines.filter(m=>m.owner===localID).length)>=2){toast('Už máš dvě miny v terénu',1200);return}
+ if(client)wire.send({k:'mine',seed:world.seed,round:world.round});
+ else p.place=true
+}
+let feedKey='';
+function inventory(w,p){
+ visible('mine',p.alive&&!stopped&&!paused);
+ text('mine',($('touch').style.display==='block'?'':'M · ')+'Mina × '+(p.stock||0));
+ const wait=Math.max(0,(p.reload-w.tick)/60);
+ text('ammo',p.alive&&p.shells?'Kanón × '+p.shells+(wait?' · '+wait.toFixed(1)+' s':''):'');
+ if(p.pickup&&p.pickup.tick>lastPickup){
+  lastPickup=p.pickup.tick;
+  toast(p.pickup.item==='mine'?'+1 mina':'+10 střel',1300)
+ }
+ const feed=w.feed||[];
+ const key=w.seed+'-'+feed.map(f=>f.tick+'-'+f.victim).join();
+ if(key===feedKey)return;
+ feedKey=key;
+ $('feed').replaceChildren();
+ for(const entry of feed.slice(-3)){
+  const line=document.createElement('div');
+  for(const id of [entry.killer,entry.victim]){
+   const label=document.createElement('span');
+   label.textContent=w.labels?.[id]||w.players[id].name;
+   label.style.color=color({side:w.teams?id>>1:id,mark:w.teams?id%2:0});
+   if(line.childNodes.length)line.append(' ☠ ');
+   line.append(label)
+  }
+  $('feed').append(line)
+ }
+}
 function observe(w){
  const me=w.players.find(p=>p.id===localID);if(!me)return;
  const now=performance.now();
  for(const e of w.events)if(e.n>lastEvent){
   lastEvent=e.n;
-  if(!(client&&e.type==='fire'&&e.id===localID&&now-client.localFireAt<650))audio.mix(e,focus(w));
-  effects.push({...e,born:now})
+  if(!(client&&!e.shell&&e.type==='fire'&&e.id===localID&&now-client.localFireAt<650))audio.mix(e,focus(w));
+  if(!e.audioOnly&&e.type!=='dig')effects.push({...e,born:now})
  }
  if(w.status==='end'&&!stopped){
   stopped=true;endAt=now+1360;overlay(false);visible('pause',false);
@@ -289,7 +331,7 @@ function tick(now,background=false){
     client.send(ctrl,now);client.predict(ctrl,elapsed,now);
     if(ctrl.fire&&!world?.saturated&&world?.status==='play'&&now-client.localFireAt>255/world.speed){
      const u=world.players.find(p=>p.id===localID);
-     if(u?.alive){client.localFireAt=now;audio.mix({type:'fire',x:u.x,y:u.y},u)}
+     if(u?.alive&&!u.shells){client.localFireAt=now;audio.mix({type:'fire',x:u.x,y:u.y},u)}
     }
     if(!stopped&&now-client.start>11000){leave('Spojení se zakladatelem se přerušilo.');if(!background)requestAnimationFrame(tick);return}
     text('net',stopped?'':now-client.start>1250?'Čekám na spojení…':client.rtt?Math.round(client.rtt)+' ms':'')
@@ -307,15 +349,13 @@ function tick(now,background=false){
    }
    const p=world.players.find(o=>o.id===localID);
    if(p){
-    effects=effects.filter(e=>now-e.born<1320);const display=client?client.displayWorld():world;
-    const eye=focus(display);scene(a,display,eye,now,effects);hud(world,eye);
+    effects=effects.filter(e=>now-e.born<(e.mine?2250:1320));const display=client?client.displayWorld():world;
+    const eye=focus(display);scene(a,display,eye,now,effects,client?display:equipment(world,localID));hud(world,eye);
+    inventory(world,p);
     if(p.alive)wanted=null;
     visible('watch',!p.alive&&eye.alive&&!paused&&!stopped);
     text('watch','Sleduješ '+eye.name+'  ›');
     if(world.limit)$('score').dataset.goal=' / '+world.limit;else delete $('score').dataset.goal;
-    if(p.alive&&p.dig&&p.moving&&!paused&&now-lastDirt>125&&world.status==='play'){
-     audio.mix({type:'dig',x:p.x,y:p.y},p);lastDirt=now
-    }
     const label=world.status==='round'?winner(world)+' · '+Math.ceil(world.wait):stopped?(summary?'':'Načítám mapu…'):!p.alive?(world.limit?'Návrat za '+Math.ceil((210-world.tick+p.died)/60)+' s':'Tvůj tank je vyřazený'):now<noticeUntil?notice:'';
     text('notice',label);
     if(!tributeUntil&&world.tributeAt!=null)tributeUntil=now+5000;
@@ -358,6 +398,7 @@ document.addEventListener('click',async e=>{
  if(d.teams){teams=d.teams==='1';settings()}
  if(d.speed){speed=+d.speed;settings()}
  switch(d.action){
+ case 'mine':dropMine();b.blur();break;
  case 'watch':watch();break;
  case 'skipIntro':if(kind==='solo')introAt=-introDuration;break;
  case 'routes':showRoutes=!showRoutes;resultsMap();break;
@@ -394,6 +435,7 @@ document.addEventListener('keydown',e=>{
  }
  if(screen==='join'&&e.key==='Enter'&&e.target===$('code')){$('connect').click();return}
  if(screen!=='game'||introAt!==null||paused||stopped)return;
+ if(e.code==='KeyM'){e.preventDefault();if(!e.repeat)dropMine();return}
  if(e.code==='Tab'&&!$('watch').hidden){e.preventDefault();watch();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','KeyA','KeyS','KeyW','KeyD'].includes(e.code)){
   e.preventDefault();audio.unlock();controls(false);keys.add(e.code);if(!e.repeat&&input().fire)tap()

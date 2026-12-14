@@ -188,7 +188,7 @@ test('Navedení funguje i v hlíně a při delších snímcích síťového klie
 import {report} from '../game/report.js';
 test('Deathmatch: čas návratu ve všech rychlostech, obsazené základny, kamera a vybití',()=>{
  for(let speed=0;speed<4;speed++){
-  const w=arena(4,true,speed,[],91,3,['Zdeněk']),p=w.players[0];
+  const w=arena(4,false,speed,[],91,3,['Zdeněk']),p=w.players[0];
   assert.ok(!w.teams&&w.bases.every(b=>b.neutral));
   p.watch=2;assert.equal(view(w,0).focus,0);
   p.power=-10;step(w);assert.equal(p.deaths,1);

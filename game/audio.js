@@ -87,9 +87,15 @@ function note(from,to,t,volume,pan=0,wave='square',delay=0){
 export function click(){note(530,720,.078,.28)}
 export function startSound(){[330,440,660].forEach((f,i)=>note(f,f,.19,.32,0,'square',i*.09))}
 export function mix(e,me){
- const x=(e.x-me.x)/120,y=(e.y-me.y)/67.5;
- if(Math.abs(x)>1||Math.abs(y)>1)return;
- let v=1/(1+Math.hypot(x,y)*3);
+ const dx=(e.x-me.x)/120,y=(e.y-me.y)/67.5;
+ const edge=Math.max(Math.abs(dx),Math.abs(y));
+ if(edge>=2)return;
+ const x=Math.max(-1,Math.min(1,dx));
+ const v=Math.min(1,2-edge)/(1+Math.hypot(dx,y)*3);
+ if(e.mine)note(69,18,1.25,1.35*v,x,'triangle');
+ if(e.shell||e.type==='impact'){
+  note(125,29,.39,.86*v,x,'triangle');note(0,0,.32,.82*v,x,'noise');return
+ }
  switch(e.type){
   case 'fire':note(550,85,.145,.38*v,x,'sawtooth');note(0,0,.11,.57*v,x,'noise');break;
   case 'out':note(0,0,.84,2*v,x,'noise');note(115,24,.6,.87*v,x,'sawtooth');break;

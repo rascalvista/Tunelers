@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.6';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.7';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -204,6 +204,15 @@ function build(w,x,y){
   }
  }
  for(let b of w.bases)base(bg,b.x-x,b.y-y,b);
+ for(const c of w.craters){
+  const u=c.x-x,v=c.y-y;
+  for(let i=-5;i<=5;i++){
+   const span=Math.round(Math.sqrt(26-i*i)*1.3);
+   bg.fillStyle=i<0?'#080405':'#653827';
+   bg.fillRect(u-span,v+i,span*2,1);
+   bg.fillStyle='#060304';bg.fillRect(u-span+1,v+i-1,span*2-2,1)
+  }
+ }
  for(let k of w.rocks)if(Math.abs(k.x-x-128)<156&&Math.abs(k.y-y-76)<100){
   if(k.retro){retroStone(bg,k.x-x,k.y-y,k.r);continue}
   bg.fillStyle='#20191c';bg.beginPath();bg.arc(k.x-x,k.y-y,k.r*.9,0,Math.PI*2);bg.fill();
@@ -245,11 +254,43 @@ function tremor(a,p,tick){
  }
  a.restore()
 }
-export function scene(a,w,p,t,effects){
+function drawGear(a,gear,tick,x,y){
+ for(const box of gear.boxes||[]){
+  const u=Math.round((box.x-x)*3),v=Math.round((box.y-y)*3);
+  a.fillStyle='#100e0b';a.fillRect(u-15,v-12,30,26);
+  a.fillStyle='#74794b';a.fillRect(u-13,v-10,26,20);
+  a.fillStyle='#c6c481';a.fillRect(u-13,v-10,26,3);
+  a.fillStyle='#343828';a.fillRect(u-13,v-3,26,3);
+  for(const stripe of [-10,7])a.fillRect(u+stripe,v-9,3,19);
+  a.fillStyle='#ffdc78';a.fillRect(u-3,v-4,6,6)
+ }
+ for(const mine of gear.mines||[]){
+  const u=Math.round((mine.x-x)*3),v=Math.round((mine.y-y)*3);
+  a.fillStyle='#08070a';a.fillRect(u-11,v-6,22,14);
+  a.fillStyle=paint[mine.side];a.fillRect(u-9,v-5,18,8);
+  a.fillStyle='#313341';a.fillRect(u-6,v-8,12,10);
+  a.fillStyle=tick>=mine.armed?'#ff3b18':'#ffd580';
+  a.fillRect(u-3,v-7,6,5)
+ }
+}
+function drawShell(a,u,v,d){
+ const [dx,dy]=dirs[d];
+ for(let i=6;i>0;i--){
+  a.fillStyle=['','#ffe29b','#ee8a39','#b28d72aa','#937f7188','#75675b66','#655e5633'][i];
+  a.fillRect(u-dx*i*5-i,v-dy*i*5-i,3+i,3+i)
+ }
+ a.save();a.translate(u,v);a.rotate(d*Math.PI/4);
+ a.fillStyle='#5e4944';a.fillRect(-8,-5,15,10);
+ a.fillStyle='#e7e1ce';a.fillRect(-7,-3,14,5);
+ a.fillStyle='#ffbb47';a.fillRect(6,-2,4,4);
+ a.restore()
+}
+export function scene(a,w,p,t,effects,gear=w){
  let x=Math.round(p.x*3)/3-VW/2,y=Math.round(p.y*3)/3-VH/2;
  if(cache.seed!==w.seed||cache.rev!==w.rev||x<cache.x||x>cache.x+16||y<cache.y||y>cache.y+18)build(w,Math.floor(x)-8,Math.floor(y)-8);
  a.drawImage(layer,Math.round((cache.x-x)*3),Math.round((cache.y-y)*3));
  drawTracks(a,w,x,y);
+ drawGear(a,gear,w.tick,x,y);
  for(let o of w.players)if(o.alive){
    let u=(o.x-x)*3,v=(o.y-y)*3;
    tank(a,u,v,o.side,o.mark,o.d,56,o.moving,t);
@@ -267,11 +308,14 @@ export function scene(a,w,p,t,effects){
     }
    }
  }
- for(let s of w.shots)shot(a,(s.x-x)*3,(s.y-y)*3,s.d,2.1);
+ for(const s of w.shots){
+  if(s.shell)drawShell(a,(s.x-x)*3,(s.y-y)*3,s.d);
+  else shot(a,(s.x-x)*3,(s.y-y)*3,s.d,2.1)
+ }
  for(let fx of effects){
   let dt=t-fx.born;
   if(fx.type==='fire'){
-   if(dt<78){
+   if(!fx.shell&&dt<78){
     const o=w.players.find(o=>o.id===fx.id&&o.alive);
     if(o&&o.d===fx.d){
      const [dx,dy]=dirs[fx.d];
@@ -280,8 +324,17 @@ export function scene(a,w,p,t,effects){
    }
    continue
   }
+  if(fx.type==='impact'){
+   const f=dt/380;
+   if(f<1)for(let i=0;i<48;i++){
+    const r=36*Math.sqrt(f)*hash(i,fx.n);
+    a.fillStyle=f>.65?'#80645399':['#fff7b2','#ff8a21','#ff3915'][i%3];
+    a.fillRect((fx.x-x)*3+Math.cos(i*2.4)*r,(fx.y-y)*3+Math.sin(i*2.4)*r,9-7*f,9-7*f)
+   }
+   continue
+  }
   if(fx.rays){
-   const f=dt/1270;
+   const f=dt/(fx.mine?2200:1270);
    if(f>=1)continue;
    // Fast hot core, broad sprays and scattered embers. Each particle
    // has its own velocity and lifetime, with no connected streaks.
@@ -296,7 +349,7 @@ export function scene(a,w,p,t,effects){
     const k=Math.min(1,dt/travelMs);
     const age=dt/(travelMs+110+hash(j,61)*55);
     if(age>=1)continue;
-    const size=Math.ceil((1-age)**.58*(core?6:1+hash(fx.n,j)*3.1))*3;
+    const size=Math.ceil((1-age)**.58*(fx.mine?1.4:1)*(core?6:1+hash(fx.n,j)*3.1))*3;
     a.fillStyle=core&&age<.56?['#fff7b2','#ffbd32','#fff1a1'][j%3]:
       age>.78?'#b82b0f':['#ff3011','#ff1804','#dc2109','#ff5422','#ff912e'][j%5];
     a.fillRect(3*Math.round(fx.x-x+dx*k),3*Math.round(fx.y-y+dy*k),size,size)

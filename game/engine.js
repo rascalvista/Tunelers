@@ -83,7 +83,7 @@ export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner,opened){
  return changed;
 }
 export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.random()*1e7),limit=0,labels=[]){
- if(limit)teams=false;
+
  const spacing=rand(count===2?360:250,count===2?520:355);
  const w={blastQueue:new Map(),limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
   scores:Array(teams&&count===4?2:count).fill(0),round:1,status:'play',wait:0,winner:-1,rev:1,serial:0};
@@ -116,8 +116,13 @@ export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.r
  return w;
 }
 function reset(w){
+ w.mines=[];w.feed=[];w.boxes=[];
+ for(let i=0;i<5;i++)w.boxes.push(buriedBox(w));
  w.tracks=[];w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
- for(const p of w.players)spawn(p,w.bases[p.id]);
+ for(const p of w.players){
+  p.stock=1;p.shells=0;p.reload=0;p.pickup=null;
+  spawn(p,w.bases[p.id])
+ }
 }
 function respawnBase(w){
  // Exclude the whole room, then compare approaches and incoming fire.
@@ -132,13 +137,15 @@ function respawnBase(w){
    });
    return {base,distance,incoming}
  });
- const safe=candidates.filter(c=>c.distance>145&&!c.incoming);
+ const clear=candidates.filter(c=>!w.mines.some(m=>nearBase(m,c.base,46)));
+ const pool=clear.length?clear:candidates;
+ const safe=pool.filter(c=>c.distance>145&&!c.incoming);
  if(safe.length)return safe[Math.floor(Math.random()*safe.length)].base;
- candidates.sort((a,b)=>Number(a.incoming)-Number(b.incoming)||b.distance-a.distance);
- return candidates[0]?.base
+ pool.sort((a,b)=>Number(a.incoming)-Number(b.incoming)||b.distance-a.distance);
+ return pool[0]?.base
 }
 function spawn(p,b){
-  Object.assign(p,{quiet:0,pulse:null,watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
+  Object.assign(p,{quiet:0,pulse:null,place:false,watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
 function ai(w,p){
  const b=p.brain,t=w.clock;
@@ -236,7 +243,7 @@ function dig(w,x,y,r,owner,opened){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs
 const blastHash=(x,y,n=0)=>{let v=Math.imul(x,1597334677)^Math.imul(y,3812015801)^n;v=Math.imul(v^v>>>16,0x45d9f3b);return ((v^v>>>16)>>>0)/4294967296};
 // Store local offsets as pairs of characters to keep multiplayer frames small.
 function blastImpacts(w, event, rays, opened){
- const reach=132;
+ const reach=event.mine?234:132;
  const nearby={rocks:w.rocks.filter(r=>dist(r,event)<=reach+r.r),
    bases:w.bases.filter(b=>dist(b,event)<=reach+52)};
  let offsets='';
@@ -258,8 +265,46 @@ function blastImpacts(w, event, rays, opened){
  }
  return offsets
 }
-function out(w,p){
+function buriedBox(w){
+ for(let attempt=0;attempt<100;attempt++){
+  const x=Math.floor(rand(45,W-45)),y=Math.floor(rand(45,H-45));
+  if(!carved(w.g,x,y)&&fits(w,x,y,6)&&w.boxes.every(b=>b.due||dist(b,{x,y})>90)&&w.bases.every(b=>dist(b,{x,y})>85)){
+   return {x,y,item:Math.random()<.5?'mine':'shells'}
+  }
+ }
+ return {due:w.tick+300}
+}
+export function equipment(w,id){
+ const side=w.players[id].side;
+ return {
+  mines:w.mines.filter(m=>m.side===side),
+  boxes:w.boxes.filter(b=>!b.due&&carved(w.g,b.x,b.y))
+ }
+}
+function supplies(w,p){
+ if(p.place && p.stock>0 && w.mines.filter(m=>m.owner===p.id).length<2){
+  w.mines.push({x:p.x,y:p.y,side:p.side,owner:p.id,armed:w.tick+180});
+  p.stock--
+ }
+ p.place=false;
+ for(const b of w.boxes){
+  if(b.due || dist(b,p)>12 || !carved(w.g,b.x,b.y))continue;
+  if(b.item==='mine')p.stock++;
+  else if(p.shells)continue;
+  else p.shells=10;
+  b.due=w.tick+Math.floor(rand(2700,3601));
+  p.pickup={item:b.item,tick:w.tick}
+ }
+}
+function out(w,p,killer=null,cause='energy'){
+
  if(!p.alive)return;
+ const mine=cause==='mine';
+ w.feed.push({victim:p.id,killer:killer?.id??p.id,cause,tick:w.tick});
+ if(killer&&killer.side!==p.side){
+  killer.kills++;
+  if(w.limit&&++w.scores[killer.side]>=w.limit)w.winner=killer.side
+ }
  p.deaths++;p.died=w.tick;
  w.craters.push({id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
  // Broad overlapping bursts with short torn edges and detached splashes.
@@ -268,7 +313,7 @@ function out(w,p){
  dig(w,p.x,p.y,25,null,opened);
  for(let i=0;i<32;i++){
    const a=phase+(i+rand(-.48,.48))*Math.PI/16;
-   const length=(i%10===0||Math.random()<.14)?rand(52,76):rand(23,48);
+   const length=(mine?1.65:1)*((i%10===0||Math.random()<.14)?rand(52,76):rand(23,48));
    const width=rand(10,18),dx=Math.cos(a),dy=Math.sin(a);
    let d=0;
    for(;d<length;d+=3){
@@ -285,7 +330,7 @@ function out(w,p){
    }
  }
  w.rev++;p.alive=false;p.moving=false;p.dig=false;event(w,'out',p.x,p.y,p.id);const blast=w.events.at(-1);
- blast.rays=rays;blast.impacts=blastImpacts(w,blast,rays,opened);
+ blast.mine=mine;blast.rays=rays;blast.impacts=blastImpacts(w,blast,rays,opened);
  // The footprint was generated against solid geometry. Release only fresh
  // soil, in distance order; previously dug tunnels always stay open.
  for(const n of opened){
@@ -297,6 +342,7 @@ function out(w,p){
    if(!w.blastQueue.has(tick))w.blastQueue.set(tick,[]);
    w.blastQueue.get(tick).push(n)
  }
+ if(w.limit&&w.winner>=0)w.status=w.blastQueue.size?'finishing':'end'
 }
 export function blastDelay(distance){return Math.max(0,Math.ceil((distance-6)*.60))}
 export function hitsHull(p,shot){
@@ -325,6 +371,8 @@ export function step(w){
    return
  }
  const dt=STEP*w.speed;w.clock+=dt;
+ while(w.feed.length&&w.tick-w.feed[0].tick>=270)w.feed.shift();
+ for(let i=0;i<w.boxes.length;i++)if(w.boxes[i].due<=w.tick)w.boxes[i]=buriedBox(w);
  while(w.events.length&&w.events[0].t<w.tick-18)w.events.shift();
  for(const p of w.players){
    if(!p.alive){
@@ -334,16 +382,32 @@ export function step(w){
      }
      continue;
    }
-   if(p.bot)ai(w,p);
+   if(p.bot){
+    ai(w,p);
+    if(p.stock && p.moving && !p.dig && w.tick%300===p.id && !w.bases.some(b=>nearBase(p,b,55)))p.place=true
+   }
+   supplies(w,p);
    const dir=p.input.dir,fire=(p.input.fire||p.tap)&&w.shots.filter(s=>s.owner===p.id).length<MAX_SHOTS;p.tap=false;
    advance(w,p,dir,fire,dt);
    if(p.moving)dig(w,p.x,p.y,10.7,p);
+   if(p.moving&&p.dig&&w.tick%9===0)event(w,'dig',p.x,p.y,p.id);
+   const triggered=w.mines.findIndex(m=>m.armed<=w.tick&&dist(m,p)<=10);
+   if(triggered>=0&&!(p.shield>w.tick)){
+    const [mine]=w.mines.splice(triggered,1);
+    out(w,p,w.players[mine.owner],'mine');
+    if(w.status!=='play')return;
+    continue
+   }
    p.cool-=dt;
-   if(fire&&p.cool<=0){
+   if(fire&&p.cool<=0&&w.tick>=p.reload){
     p.shield=0;p.cool=.255;p.power-=.83*DRAIN;
-    const [vx,vy]=dirs[p.d];
-    w.shots.push({x:p.x,y:p.y,d:p.d,owner:p.id,age:0});
-    event(w,'fire',p.x,p.y,p.id);w.events.at(-1).d=p.d;
+    const shell=p.shells>0;
+    if(shell){
+     p.shells--;
+     if(p.shells)p.reload=w.tick+120
+    }
+    w.shots.push({x:p.x,y:p.y,d:p.d,owner:p.id,age:0,shell});
+    event(w,'fire',p.x,p.y,p.id);Object.assign(w.events.at(-1),{d:p.d,shell});
    }
    p.power-=DRAIN*dt*(p.moving?p.dig?1.18:.56:.18);
    const base=w.bases.find(b=>nearBase(p,b));
@@ -357,7 +421,11 @@ export function step(w){
    if(w.status==='end'||w.status==='finishing')return false;
    let owner=w.players[s.owner];
    // Sweep the barrel on frame one so a wall touching the hull still blocks fire.
-   const travel=s.age===0?MUZZLE:dt*174;
+   function impact(type){
+    if(s.shell)dig(w,s.x,s.y,12,owner);
+    event(w,s.shell?'impact':type,s.x,s.y,s.owner)
+   }
+   const travel=s.age===0?MUZZLE:dt*(s.shell?95:174);
    s.age+=dt;
    const [dx,dy]=dirs[s.d];
    let n=Math.ceil(travel);
@@ -368,18 +436,18 @@ export function step(w){
       if(rock&&!owner.bot&&w.tributeAt===null&&
          (rock.x-s.x)**2+(rock.y-s.y)**2<(rock.r+1)**2&&
          ++w.tributeHits===23)w.tributeAt=w.tick;
-      event(w,'stone',s.x,s.y,s.owner);return false
+      impact('stone');return false
     }
     const target=w.players.find(p=>p.alive&&p.side!==owner.side&&hitsHull(p,s));
     if(target){
+      if(s.shell)impact('hit');
       if(target.shield>w.tick)return false;
-      target.hp=Math.max(0,target.hp-20);event(w,'hit',s.x,s.y,target.id);
-      if(!target.hp){
-        out(w,target);owner.kills++;
-        if(w.limit&&++w.scores[owner.side]>=w.limit){w.winner=owner.side;w.status=w.blastQueue.size?'finishing':'end'}
-      }return false;
+      target.hp=Math.max(0,target.hp-(s.shell?50:20));
+      if(!s.shell)event(w,'hit',s.x,s.y,target.id);
+      if(!target.hp)out(w,target,owner,s.shell?'shell':'laser');
+      return false;
     }
-    if(!carved(w.g,s.x,s.y)){dig(w,s.x,s.y,5,owner);event(w,'soil',s.x,s.y,s.owner);return false}
+    if(!carved(w.g,s.x,s.y)){if(!s.shell)dig(w,s.x,s.y,5,owner);impact('soil');return false}
    }
    return true;
  });
@@ -425,9 +493,18 @@ export function camera(w,id){
 }
 export function view(w,id){
  const p=camera(w,id),visible=o=>inside(p,o,10);
- return {pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
-  alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig})=>({id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
-  shots:w.shots.filter(visible).map(s=>({...s})),events:w.events.filter(e=>inside(p,e)),bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
+ const gear=equipment(w,id);
+ const viewer=id;
+ const sounds=[];
+ for(const e of w.events){
+  if(inside(p,e))sounds.push(e);
+  else if(Math.abs(e.x-p.x)<VW&&Math.abs(e.y-p.y)<VH){
+   sounds.push({type:e.type,n:e.n,id:e.id,x:e.x,y:e.y,shell:e.shell,mine:e.mine,audioOnly:true})
+  }
+ }
+ return {placed:gear.mines.filter(m=>m.owner===id).length,feed:w.feed.slice(),mines:gear.mines.filter(visible),boxes:gear.boxes.filter(visible),pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+  alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig,stock,shells,reload,pickup})=>({...(id===viewer?{stock,shells,reload,pickup}:{}),id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
+  shots:w.shots.filter(visible).map(s=>({...s})),events:sounds,bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }
 // Encode just the dug runs in the player's viewport plus a small movement margin.
 export function patch(w,id,p=camera(w,id)){

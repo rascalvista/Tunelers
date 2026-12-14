@@ -1,4 +1,4 @@
-import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.6';
+import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.7';
 export function transmit(w,link,force=false){
  const p=camera(w,link.id),last=link.last;
  if(!p||link.dead)return;
@@ -92,6 +92,9 @@ export class Client {
   for(let p of w.players)if(p!==me){
     let f=clamp(dt*22,0,1);p.x+=(p.tx-p.x)*f;p.y+=(p.ty-p.y)*f
   }
-  for(let s of w.shots){s.x+=dirs[s.d][0]*dt*174;s.y+=dirs[s.d][1]*dt*174}
+  for(const s of w.shots){
+   const distance=dt*(s.shell?95:174);
+   s.x+=dirs[s.d][0]*distance;s.y+=dirs[s.d][1]*distance
+  }
  }
 }

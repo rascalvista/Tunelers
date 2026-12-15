@@ -301,3 +301,17 @@ test('Retro kámen: pouze zásahy lidí, přesně 23, pocta jednou pro všechny'
  assert.equal(view(w,2).rocks.some(r=>r.retro),false);
  assert.equal(arena().tributeAt,null);
 });
+
+test('Bot projede oběma vraty i po změně cíle a při návratu dobije energii',()=>{
+ for(let speed=0;speed<4;speed++)for(const sign of [-1,1])for(const returning of [false,true]){
+  const w=arena(2,false,speed,[0]),[p,q]=w.players,b=w.bases[0];
+  w.rocks=[];w.g.fill(1);w.boxes=[];
+  Object.assign(b,{x:650,y:400});
+  Object.assign(q,{x:1200,y:500});
+  Object.assign(p,{x:650+(returning?17:0),y:400+sign*44,power:returning?10:100});
+  Object.assign(p.brain,{exit:sign,goal:{x:650,y:400-sign*240},timeout:30,trail:30});
+  for(let i=0;i<165;i++){step(w);if(returning&&p.power>50)break}
+  if(returning)assert.ok(Math.abs(p.y-b.y)<=21&&p.power>40);
+  else assert.ok((p.y-b.y)*sign < -60)
+ }
+});

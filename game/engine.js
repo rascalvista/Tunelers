@@ -147,6 +147,10 @@ function respawnBase(w){
 function spawn(p,b){
   Object.assign(p,{quiet:0,pulse:null,place:false,watch:null,shield:0,x:b.x,y:b.y,d:b.y<H/2?2:6,alive:true,hp:100,power:100,cool:0,input:{dir:-1,fire:false},tap:false,moving:false,dig:false,brain:{base:b,path:[{x:b.x,y:b.y,cost:0}],at:0,visits:new Set(),trail:0,goal:null,seen:null,until:0,avoid:0,returning:false}});
 }
+function gateDirection(offset,sign){
+ if(Math.abs(offset)>GATE-R-1)return offset>0?4:0;
+ return sign>0?2:6
+}
 function ai(w,p){
  const b=p.brain,t=w.clock;
  // Remember the route actually travelled. Nearby revisits erase loops.
@@ -171,7 +175,17 @@ function ai(w,p){
  // turns, soil at bends and a reserve for encounters. Retreat beats pursuit.
  if(!dock&&(p.power<14+.019*route.at(-1).cost||
     p.hp<30&&(w.limit||home.id===p.id)&&dist(p,home)<160))b.returning=true;
+ const u=p.x-home.x,v=p.y-home.y;
+ const clear=OUTER+R+1;
  if(b.returning){
+   b.exit=null;
+   // On the final approach, line up outside the wall before driving in.
+   if(!dock&&Math.abs(v)<=clear+8&&Math.abs(u)<INNER-R&&Math.abs(v)>21){
+     const dir=gateDirection(u,-v);
+     if(!w.players.some(o=>o.alive&&o.id!==p.id&&dist(p,o)<19)){
+       p.input={dir,fire:false};return
+     }
+   }
    while(route.length>1&&dist(p,route.at(-1))<4)route.pop();
    const q=route.length===1&&dist(p,route[0])<4?home:route.at(-1);
    const d=angle(q.x-p.x,q.y-p.y);
@@ -187,7 +201,14 @@ function ai(w,p){
    }
    p.input={dir:turn,fire:false};return
  }
- if(t<b.at)return;
+ // Commit to one crossing. Recheck alignment every simulation step, even
+ // when the slower exploration planner has not picked a new direction yet.
+ const inGate=Math.abs(u)<INNER-R&&Math.abs(v)<clear;
+ if(!inGate)b.exit=null;
+ if(t<b.at){
+   if(inGate&&b.exit)p.input={dir:gateDirection(u,b.exit),fire:false};
+   return
+ }
  b.at=t+rand(.11,.23);
  let enemy=w.players.filter(e=>e.side!==p.side&&e.alive&&inside(p,e)).sort((a,c)=>dist(a,p)-dist(c,p))[0];
  if(enemy&&!b.contact){b.react=t+rand(.22,.48);b.contact=true}
@@ -216,12 +237,12 @@ function ai(w,p){
    if(!goal)b.visits.clear();
    b.goal=goal||{x:W/2,y:H/2};b.timeout=t+11
  }
- let target=enemy||(b.returning?home:t<b.until?b.seen:b.goal);
- // Route through either doorway, including when returning from the side.
- const u=p.x-home.x,v=p.y-home.y;
- if(!enemy&&Math.abs(u)<28&&Math.abs(v)<46&&!b.returning){
+ const target=enemy||(t<b.until?b.seen:b.goal);
+ if(enemy)b.exit=null;
+ else if(inGate){
    b.exit??=target.y>=home.y?1:-1;
-   p.input={dir:Math.abs(u)>4?(u>0?4:0):b.exit>0?2:6,fire:false};return
+   b.avoid=0;
+   p.input={dir:gateDirection(u,b.exit),fire:false};return
  }
  let dx=target.x-p.x,dy=target.y-p.y,d=angle(dx,dy),[vx,vy]=dirs[d];
  const off=Math.abs(dx*vy-dy*vx);

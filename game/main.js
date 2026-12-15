@@ -1,6 +1,6 @@
 import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
 import {report,color,drawReport,replay,moleIds} from './report.js?v=1.0.11&hints=soil';
-import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.11&hints=soil';
+import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.11&hints=soil-gate';
 import {ready,scene} from './art.js?v=1.0.11&hints=soil';
 import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.11&hints=soil';
 import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';

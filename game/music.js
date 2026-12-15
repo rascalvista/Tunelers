@@ -140,3 +140,68 @@ export function renderMarch(game=false,choice=0){
  for(let i=0;i<mix.length;i++)mix[i]=.94*Math.tanh(mix[i]*1.45);
  return mix
 }
+
+// Návrat domů. Four 12-second phrases at 80 bpm, with a cadence at the
+// end of the map replay. Wavetables keep the one-time render inexpensive.
+export function renderFinale(){
+ const beat=rate*3/4, mix=new Float32Array(64*beat);
+ const [horn,strings,harp,bass]=[
+  [1,.51,.28,.13,.09,.04,.025],[1,.32,.23,.14,.08,.08,.05,.03],
+  [1,.28,.09,.17,.025,.04],[1,.45,.16,.07]
+ ].map(weights=>Float32Array.from({length:4096},(_,i)=>
+   weights.reduce((v,w,h)=>v+w*Math.sin(tau*i*(h+1)/4096),0)));
+ function note(voice,start,length,key,volume,cents=0){
+  const n=Math.round(length*beat),at=Math.round(start*beat);
+  const step=4096*440*2**((key-69+cents/100)/12)/rate;
+  const attack=rate*(voice===harp?.008:voice===strings?.34:.105);
+  const release=Math.min(.48*n,rate*(voice===strings?.55:.25));
+  let phase=0;
+  for(let i=0;i<n;i++){
+   const u=i/n,fade=Math.min(1,i/attack,(n-i)/release);
+   const env=voice===harp?(1-u)**5:voice===horn?1-.32*u:.72+u*(1-u);
+   mix[(at+i)%mix.length]+=voice[phase&4095]*fade*env*volume;
+   phase+=step
+  }
+ }
+ const chords=[
+  [38,54,57,62],[35,54,59,62],[31,55,59,62],[38,54,57,62],
+  [40,55,59,64],[35,54,59,62],[31,55,59,62],[33,52,57,61],
+  [35,54,59,62],[31,55,59,62],[38,54,57,62],[33,52,57,61],
+  [40,55,59,62],[31,55,59,62],[33,52,57,61],[38,54,57,62]
+ ];
+ const theme=[
+  [[57,1.5],[62,1],[66,1.5]],[[69,2.5],[66,.5],[64,1]],
+  [[67,1.5],[66,.5],[62,1],[59,1]],[[62,3.5]],
+  [[59,1],[64,2],[67,1]],[[66,2],[62,1.5],[61,.5]],
+  [[59,1.5],[62,.5],[67,2]],[[64,3],[57,1]],
+  [[62,1.5],[66,1],[69,1.5]],[[71,2],[69,1],[67,1]],
+  [[66,1],[69,1],[74,2]],[[73,2.5],[69,1.5]],
+  [[67,1.5],[66,.5],[64,2]],[[62,2],[59,1],[62,1]],
+  [[64,1.5],[62,.5],[61,1],[57,1]],[[62,3.5]]
+ ];
+ chords.forEach(([root,a,b,c],bar)=>{
+  const t=bar*4;
+  note(bass,t,4.2,root,.15);
+  for(const key of [a,b,c]){
+   note(strings,t,4.45,key,.068,-5);
+   note(strings,t,4.45,key,.064,5)
+  }
+  const swell=bar>=8&&bar<12;
+  let time=t;
+  for(const [key,len] of theme[bar]){
+   note(horn,time,len+.09,key,swell?.235:.20);
+   note(horn,time+.04,len,key-12,swell?.115:.065,-4);
+   time+=len
+  }
+  const arpeggio=bar%4===3?[a,b,c,a+12]:[a,c,b+12,c+12,a+12,c];
+  arpeggio.forEach((key,i)=>note(harp,t+[0,.5,1.5,2,2.5,3.5][i],1.85,key,.10));
+  if(bar%4===3)note(harp,t,3,c+12,.14)
+ });
+ const dry=mix.slice();
+ for(const [delay,gain] of [[.073,.16],[.131,.12],[.209,.09],[.327,.07],[.497,.04]]){
+  const offset=Math.round(delay*rate);
+  for(let i=0;i<mix.length;i++)mix[(i+offset)%mix.length]+=dry[i]*gain
+ }
+ for(let i=0;i<mix.length;i++)mix[i]=.94*Math.tanh(mix[i]*1.35);
+ return mix
+}

@@ -1,5 +1,5 @@
-import {renderMarch,rate} from './music.js?v=1.0.6';
-let ctx,master,source,level,inMenu=false,hidden=false,inGame=false;
+import {renderMarch,renderFinale,rate} from './music.js?v=finale';
+let ctx,master,source,level,inMenu=false,hidden=false,inGame=false,inFinale=false;
 const tracks=new Map();
 const keyFor=game=>game?'tn-game-track':'tn-menu-track';
 // Move every existing installation to the new default pair once.
@@ -24,29 +24,30 @@ export function selectTrack(game,index){
  else unlock()
 }
 export let musicOff=localStorage.getItem('tn-music')==='1';
-export function prepareTrack(game){
+export function prepareTrack(game,finale=false){
  const choice=selection(game);
- const id=Number(game)*3+choice;
+ const id=finale?6:Number(game)*3+choice;
  if(!ctx || tracks.has(id) || musicOff || muted)return;
- const data=renderMarch(game,choice);
+ const data=finale?renderFinale():renderMarch(game,choice);
  const buffer=ctx.createBuffer(1,data.length,rate);
  buffer.getChannelData(0).set(data);
  tracks.set(id,buffer)
 }
-export function menu(active,background=false,game=false){
+export function menu(active,background=false,game=false,finale=false){
+ const fade=inFinale||finale?.5:.1;inFinale=finale;
  inMenu=active;hidden=background;inGame=game;
- const id=Number(game)*3+selection(game);
+ const id=finale?6:Number(game)*3+selection(game);
  const play=ctx && (active||game) && !hidden && !muted && !musicOff;
  if(source && (!play || source.buffer!==tracks.get(id))){
   level.gain.cancelScheduledValues(ctx.currentTime);
-  level.gain.setTargetAtTime(0,ctx.currentTime,.018);
-  source.stop(ctx.currentTime+.1);source=null
+  level.gain.setTargetAtTime(0,ctx.currentTime,fade/5);
+  source.stop(ctx.currentTime+fade);source=null
  }
  if(play && !source){
-  prepareTrack(game);
+  prepareTrack(game,finale);
   source=ctx.createBufferSource();source.buffer=tracks.get(id);source.loop=true;
   level=ctx.createGain();level.gain.setValueAtTime(0,ctx.currentTime);
-  level.gain.linearRampToValueAtTime(game?.26:.53,ctx.currentTime+.35);
+  level.gain.linearRampToValueAtTime(finale?.18:game?.26:.53,ctx.currentTime+(finale?.75:.35));
   source.connect(level);level.connect(master);source.start()
  }
 }
@@ -54,7 +55,7 @@ export function playingMusic(){return !!source}
 export function toggleMusic(){
  musicOff=playingMusic();localStorage.setItem('tn-music',musicOff?'1':'0');
  if(!musicOff){if(muted)toggle();else unlock()}
- menu(inMenu,hidden,inGame)
+ menu(inMenu,hidden,inGame,inFinale)
 }
 export let muted=localStorage.getItem('tn-mute')==='1';
 export function unlock(){
@@ -62,12 +63,12 @@ export function unlock(){
  try{
   if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=.29;master.connect(ctx.destination)}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
-  menu(inMenu,hidden,inGame)
+  menu(inMenu,hidden,inGame,inFinale)
  }catch{}
 }
 export function toggle(){
  muted=!muted;localStorage.setItem('tn-mute',muted?'1':'0');
- if(!muted)unlock();if(master)master.gain.value=muted?0:.29;menu(inMenu,hidden,inGame)
+ if(!muted)unlock();if(master)master.gain.value=muted?0:.29;menu(inMenu,hidden,inGame,inFinale)
 }
 function note(from,to,t,volume,pan=0,wave='square',delay=0){
  if(!ctx||muted||ctx.state!=='running')return;

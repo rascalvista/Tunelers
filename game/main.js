@@ -5,7 +5,7 @@ import {ready,scene} from './art.js?v=1.0.11&hints=soil';
 import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.11&hints=soil';
 import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';
 import {transmit,Client} from './network.js?v=1.0.11&hints=soil';
-import * as audio from './audio.js?v=1.0.8';
+import * as audio from './audio.js?v=finale';
 
 import {setupDisplay} from './display.js?v=1.0.7';
 
@@ -351,7 +351,9 @@ function observe(w){
   if(!e.audioOnly&&e.type!=='dig')effects.push({...e,born:now})
  }
  if(w.status==='end'&&!stopped){
-  stopped=true;endAt=now+1360;overlay(false);visible('pause',false);
+  stopped=true;endAt=now+1360;
+  setTimeout(()=>{if(stopped&&endAt&&screen==='game')audio.prepareTrack(true,true)},350);
+  overlay(false);visible('pause',false);
   if(!client){
     summary=report(world);
     pieces=JSON.stringify(summary).match(/[\s\S]{1,6000}/gu);
@@ -374,7 +376,7 @@ function tick(now,background=false){
    introAt=null;visible('cinema',false);release();lag=0;audio.menu(false,document.hidden,true);audio.startSound()
   }
   const ctrl=input();
-  if(endAt&&now>=endAt&&summary){endAt=0;resultsMap()}
+  if(endAt&&now>=endAt&&summary){endAt=0;audio.menu(false,document.hidden,true,true);resultsMap()}
   if(stopped&&summary&&!client){
     const waiting=links.some(c=>c.part<pieces.length);
     $('again').disabled=waiting;text('again',waiting?'Posílám mapu…':'Odveta')
@@ -526,7 +528,7 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])game.addEvent
 });
 addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{
- audio.menu(screen!=='game',document.hidden,screen==='game'&&introAt===null);soundIcon();
+ audio.menu(screen!=='game',document.hidden,screen==='game'&&introAt===null,screen==='game'&&stopped&&!endAt);soundIcon();
  release();
  if(document.hidden&&kind==='solo'&&screen==='game'&&!stopped&&introAt===null)overlay(true)
 });

@@ -72,12 +72,12 @@ export function advance(w,p,d,fire,dt) {
  }
  if(!p.moving)p.dig=false;
 }
-export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner,opened){
+export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner,opened,history){
  let changed=false;
  for(let j=Math.max(EDGE,Math.ceil(y-r));j<=Math.min(H-1-EDGE,y+r);j++){
    let span=Math.sqrt(r*r-(y-j)**2);
    for(let i=Math.max(EDGE,Math.ceil(x-span));i<=Math.min(W-1-EDGE,x+span);i++){
-     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;if(opened)opened.push(n);if(owners&&owner){owners[n]=owner.id+1;owner.dug++}changed=true}
+     let n=j*W+i;if(!g[n]&&!bases.some(b=>wall(i-b.x,j-b.y))&&!rocks.some(k=>(i-k.x)**2+(j-k.y)**2<=k.r*k.r)){g[n]=1;if(opened)opened.push(n);else if(history)history.openedAt[n]=history.tick;if(owners&&owner){owners[n]=owner.id+1;owner.dug++}changed=true}
    }
  }
  return changed;
@@ -85,7 +85,7 @@ export function carve(g,x,y,r=10.7,rocks=[],bases=[],owners,owner,opened){
 export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.random()*1e7),limit=0,labels=[]){
 
  const spacing=rand(count===2?360:250,count===2?520:355);
- const w={blastQueue:new Map(),limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
+ const w={openedAt:new Uint32Array(W*H),frames:[],blastQueue:new Map(),limit,owners:new Uint8Array(W*H),seed,g:new Uint8Array(W*H),rocks:[],craters:[],bases:[],players:[],shots:[],events:[],clock:0,tick:0,speed:speeds[speed],teams:teams&&count===4,
   scores:Array(teams&&count===4?2:count).fill(0),round:1,status:'play',wait:0,winner:-1,rev:1,serial:0};
  for(let i=0;i<count;i++){
   let b,attempts=0;
@@ -239,7 +239,7 @@ function ai(w,p){
  p.input={dir:d,fire};
 }
 function event(w,type,x,y,id){w.events.push({n:++w.serial,type,x:x|0,y:y|0,id,t:w.tick})}
-function dig(w,x,y,r,owner,opened){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner,opened))w.rev++}
+function dig(w,x,y,r,owner,opened){if(carve(w.g,x,y,r,w.rocks.filter(k=>Math.abs(k.x-x)<r+k.r&&Math.abs(k.y-y)<r+k.r),w.bases,w.owners,owner,opened,w))w.rev++}
 const blastHash=(x,y,n=0)=>{let v=Math.imul(x,1597334677)^Math.imul(y,3812015801)^n;v=Math.imul(v^v>>>16,0x45d9f3b);return ((v^v>>>16)>>>0)/4294967296};
 // Store local offsets as pairs of characters to keep multiplayer frames small.
 function blastImpacts(w, event, rays, opened){
@@ -306,7 +306,7 @@ function out(w,p,killer=null,cause='energy'){
   if(w.limit&&++w.scores[killer.side]>=w.limit)w.winner=killer.side
  }
  p.deaths++;p.died=w.tick;
- w.craters.push({id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
+ w.craters.push({tick:w.tick,id:p.id,x:Math.round(p.x),y:Math.round(p.y)});
  // Broad overlapping bursts with short torn edges and detached splashes.
  // Stop each burst at solid geometry. Keep the same offsets for remote FX.
  const opened=[],rays=[],phase=rand(0,6.28);
@@ -336,7 +336,7 @@ function out(w,p,killer=null,cause='energy'){
  for(const n of opened){
    const distance=Math.hypot(n%W-blast.x,Math.floor(n/W)-blast.y);
    const delay=blastDelay(distance);
-   if(delay===0)continue;
+   if(delay===0){w.openedAt[n]=w.tick;continue}
    w.g[n]=0;
    const tick=w.tick+delay;
    if(!w.blastQueue.has(tick))w.blastQueue.set(tick,[]);
@@ -356,10 +356,14 @@ export function hitsHull(p,shot){
 }
 export function step(w){
  if(w.status==='end')return;
+ // Five samples per second, stored only on the host until the match ends.
+ if(w.tick%12===0){
+   for(const p of w.players)w.frames.push(p.alive?String.fromCharCode(65+Math.round(p.x),65+Math.round(p.y)):'@@')
+ }
  w.tick++;
  const cells=w.blastQueue.get(w.tick);
  if(cells){
-   for(const n of cells)w.g[n]=1;
+   for(const n of cells)if(!w.g[n]){w.g[n]=1;w.openedAt[n]=w.tick}
    w.blastQueue.delete(w.tick);w.rev++
  }
  if(w.status==='finishing'){

@@ -1,6 +1,6 @@
 import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
-import {report,color,drawReport} from './report.js?v=1.0.7';
-import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.7';
+import {report,color,drawReport,replay,moleIds} from './report.js?v=1.0.9';
+import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.9';
 import {ready,scene} from './art.js?v=1.0.7';
 import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.7';
 import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';
@@ -39,27 +39,54 @@ function watch(){
  }
 }
 let showRoutes=false,introAt=null,introSide=0,introMark=0,introShot=-1;
-$('atlas').addEventListener('click',e=>{if(!e.target.closest('button')){visible('atlas',false);overlay(true,true)}});
+$('atlas').addEventListener('click',e=>{if(!e.target.closest('button')){showStats()}});
+let stopReplay=null;
+function showStats(){
+ stopReplay?.();stopReplay=null;
+ visible('atlas',false);overlay(true,true)
+}
 function resultsMap(){
+ stopReplay?.();
+ text('mapHint','Rekonstrukce zápasu · 12 s');
  visible('overlay',false);visible('pause',false);visible('watch',false);visible('atlas',true);
- text('mapTitle',winner(world,true));drawReport($('overview'),summary,showRoutes);$('routes').setAttribute('aria-pressed',String(showRoutes));
+ text('mapTitle',winner(world,true));stopReplay=replay($('overview'),summary,()=>showRoutes,()=>{
+   stopReplay=null;text('mapHint','Číslo = poslední pozice · × = zničení')
+ });
+ $('routes').setAttribute('aria-pressed',String(showRoutes));
  const legend=$('legend'),table=$('stats');legend.replaceChildren();table.replaceChildren();
  function row(values,tint){
    const tr=table.insertRow();
    for(const v of values)tr.insertCell().textContent=v;
-   if(tint)tr.cells[0].style.color=tint
+   if(tint)tr.cells[0].style.color=tint;
+   return tr.cells[0]
  }
  row(['Hráč',...(world.limit?[]:['Kola']),'Fragy','Úmrtí','Kopání']);
+ const moles=moleIds(summary.players);
  const total=summary.players.reduce((n,p)=>n+p.dug,0);
  for(const p of summary.players){
   const b=document.createElement('span');b.textContent=(p.id+1)+' '+p.name;b.style.color=color(p);legend.append(b)
  }
  for(const p of [...summary.players].sort((a,b)=>world.scores[b.side]-world.scores[a.side]||b.kills-a.kills||a.deaths-b.deaths)){
-  row([(p.id+1)+' '+p.name,...(world.limit?[]:[world.scores[p.side]]),p.kills,p.deaths,Math.round(p.dug*100/(total||1))+' %'],color(p))
+  const name=row([(p.id+1)+' '+p.name,...(world.limit?[]:[world.scores[p.side]]),p.kills,p.deaths,Math.round(p.dug*100/(total||1))+' %'],color(p));
+  if(moles.has(p.id)){
+   const badge=document.createElement('img');
+   badge.alt=badge.title='Krtek zápasu';
+   badge.style.cssText='width:1.2em;vertical-align:middle;margin-left:.25em;float:right';
+   badge.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+   <path fill="#ffc04b" d="M4 1h8v2h2v2h1v7h-2v2H3v-2H1V5h1V3h2z"/>
+   <path fill="#392934" d="M5 3h6v2h2v7H3V5h2z"/>
+   <path fill="#fff" d="M5 6h2v2H5zm4 0h2v2H9z"/>
+   <path fill="#f69787" d="M6 9h4v2H6zM2 11h3v2H2zm9 0h3v2h-3z"/></svg>`);
+   name.prepend(badge)
+  }
  }
 }
 function sendPart(c){
- c.send({k:'report',seed:world.seed,i:c.part,last:c.part===pieces.length-1,data:pieces[c.part]})
+ // Reliable ordered channel, with up to eight chunks awaiting acknowledgement.
+ while(c.sent<pieces.length&&c.sent<c.part+8){
+  const i=c.sent++;
+  c.send({k:'report',seed:world.seed,i,last:i===pieces.length-1,data:pieces[i]})
+ }
 }
 const keys=new Set();
 function controls(touch){
@@ -106,6 +133,7 @@ function settings(){
  text('create',kind==='solo'?'Spustit hru':'Vytvořit místnost')
 }
 function clearSession(){
+ stopReplay?.();stopReplay=null;
  gen++;const active=peer;peer=null;room=null;
  const all=[...links,...pending,wire].filter(Boolean);
  links=[];pending=[];wire=client=world=null;bots=0;localID=0;
@@ -217,6 +245,7 @@ async function connect(){
  }catch(e){if(token===gen){clearSession();message(e.message)}}
 }
 function begin(side=0,mark=0){
+ stopReplay?.();stopReplay=null;
  showRoutes=false;introAt=performance.now();introSide=side;introMark=mark;introShot=-1;visible('cinema',true);visible('skipIntro',kind==='solo');
  summary=null;pieces=[];wanted=null;endAt=0;
  for(const id of ['stats','backMap','watch','atlas'])visible(id,false);
@@ -309,7 +338,7 @@ function observe(w){
   if(!client){
     summary=report(world);
     pieces=JSON.stringify(summary).match(/[\s\S]{1,6000}/gu);
-    for(const c of links){c.part=0;sendPart(c)}
+    for(const c of links){c.sent=c.part=0;sendPart(c)}
   }
  }
 }
@@ -407,8 +436,11 @@ document.addEventListener('click',async e=>{
  case 'mine':dropMine();b.blur();break;
  case 'watch':watch();break;
  case 'skipIntro':if(kind==='solo')introAt=-introDuration;break;
- case 'routes':showRoutes=!showRoutes;resultsMap();break;
- case 'stats':visible('atlas',false);overlay(true,true);break;
+ case 'routes':
+  showRoutes=!showRoutes;$('routes').setAttribute('aria-pressed',String(showRoutes));
+  if(!stopReplay)drawReport($('overview'),summary,showRoutes);
+  break;
+ case 'stats':showStats();break;
  case 'map':resultsMap();break;
  case 'music':audio.toggleMusic();soundIcon();break;
  case 'sound':audio.toggle();soundIcon();break;

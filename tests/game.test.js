@@ -185,7 +185,27 @@ test('Navedení funguje i v hlíně a při delších snímcích síťového klie
  }
 })
 
-import {report} from '../game/report.js';
+import {report,moleIds} from '../game/report.js';
+test('Krtek zápasu při shodě a při nulovém kopání',()=>{
+ const players=[0,12,12,10].map((dug,id)=>({id,dug}));
+ assert.deepEqual([...moleIds(players)],[1,2]);
+ assert.equal(moleIds(players.slice(0,1)).size,0)
+});
+test('Rekonstrukce zachová čas odkrytí hlíny i po přenosu po částech',()=>{
+ const w=arena(4,false,1,[0,1,2,3]);
+ for(let i=0;i<600;i++)step(w);
+ w.status='end';
+ const parts=JSON.stringify(report(w)).match(/[\s\S]{1,6000}/gu);
+ const r=JSON.parse(parts.join(''));
+ assert.equal(r.frames.length,50*8);
+ assert.equal(r.stages.length*4,r.runs.length);
+ assert.ok(r.stages.includes('A'));
+ assert.ok(/[^A]/.test(r.stages));
+ for(let i=0;i<r.stages.length;i++){
+  const n=k=>r.runs.charCodeAt(4*i+k)-65,start=n(0)+W*n(1);
+  for(let j=start;j<start+n(2);j++)assert.equal(r.stages.charCodeAt(i)-65,Math.ceil(w.openedAt[j]*240/w.tick))
+ }
+});
 test('Deathmatch: čas návratu ve všech rychlostech, obsazené základny, kamera a vybití',()=>{
  for(let speed=0;speed<4;speed++){
   const w=arena(4,false,speed,[],91,3,['Zdeněk']),p=w.players[0];

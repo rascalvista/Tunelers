@@ -21,7 +21,7 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tuneler"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
-<small id="release" data-version="1.0.8">Verze 1.0.8</small>
+<small id="release" data-version="1.0.9">Verze 1.0.9</small>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
@@ -98,7 +98,7 @@
 <div hidden id="tribute" role="status"><strong>FOR GEOFF SILVERTON</strong><span>Thanks for digging the first tunnel.</span><span>1991</span></div>
 <button hidden id="watch" data-action="watch"></button>
 <div hidden id="cinema"><canvas id="introFilm" width="720" height="360" aria-label="Tank startuje v hangáru"></canvas><button id="skipIntro" data-action="skipIntro">Přeskočit</button></div>
-<div hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span>Číslo = poslední pozice · × = zničení</span><div class="mapActions"><button id="routes" data-action="routes" aria-pressed="false">Trasy</button><button data-action="stats">Výsledky ›</button></div></div>
+<div hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span id="mapHint">Číslo = poslední pozice · × = zničení</span><div class="mapActions"><button id="routes" data-action="routes" aria-pressed="false">Trasy</button><button data-action="stats">Výsledky ›</button></div></div>
 <div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div><table hidden id="stats"></table><button hidden id="backMap" data-action="map">‹ Celá mapa</button>
 <button class="block amber" data-action="resume" id="resume">Pokračovat</button>
 <button class="block blue" data-action="again" id="again">Odveta</button>
@@ -116,5 +116,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js?v=1.0.8"></script>
+<script type="module" src="game/main.js?v=1.0.9"></script>
 </body></html>

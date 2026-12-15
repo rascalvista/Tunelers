@@ -1,14 +1,16 @@
-import {W,H,paint} from './engine.js?v=1.0.7';
+import {W,H,paint} from './engine.js?v=1.0.9';
 export function report(w){
  if(w.status!=='end')throw Error('Zápas ještě běží');
- const runs=[];
+ const runs=[],stages=[];
+ const stage=i=>Math.ceil(w.openedAt[i]*240/Math.max(1,w.tick));
  for(let i=0;i<w.g.length;){
   if(!w.g[i]){i++;continue}
-  const start=i++,owner=w.owners[start];
-  while(i%W&&w.g[i]&&w.owners[i]===owner)i++;
+  const start=i++,owner=w.owners[start],at=stage(start);
+  while(i%W&&w.g[i]&&w.owners[i]===owner&&stage(i)===at)i++;
+  stages.push(String.fromCharCode(65+at));
   runs.push(String.fromCharCode(65+start%W,65+Math.floor(start/W),65+i-start,65+owner))
  }
- return {runs:runs.join(''),bases:w.bases,rocks:w.rocks,craters:w.craters,players:w.players.map(({id,name,side,mark,x,y,kills,deaths,dug,alive})=>({id,name,side,mark,x,y,kills,deaths,dug,alive}))}
+ return {ticks:w.tick,frames:w.frames.join(''),stages:stages.join(''),runs:runs.join(''),bases:w.bases,rocks:w.rocks,craters:w.craters,players:w.players.map(({id,name,side,mark,x,y,kills,deaths,dug,alive})=>({id,name,side,mark,x,y,kills,deaths,dug,alive}))}
 }
 export const color=p=>p.mark?['#8adfff','#cbff82'][p.side]:paint[p.side];
 export function drawReport(canvas,r,showRoutes=false){
@@ -40,4 +42,57 @@ export function drawReport(canvas,r,showRoutes=false){
   a.fillStyle='#110e12';a.fillRect(x-21,y-21,42,42);a.strokeStyle=color(p);a.strokeRect(x-21,y-21,42,42);
   a.fillStyle='white';a.font='bold 34px monospace';a.textAlign='center';a.fillText(p.id+1,x,y+12)
  }
+}
+
+export function moleIds(players){
+ const best=Math.max(...players.map(p=>p.dug));
+ return new Set(players.filter(p=>best>0&&p.dug===best).map(p=>p.id))
+}
+
+// Apply each strip only once. The moving dots are drawn on a separate layer.
+export function replay(canvas,r,routes,done){
+ if(!r.ticks||!r.stages||!r.frames){drawReport(canvas,r,routes);done();return null}
+ const ground=document.createElement('canvas'),palette=['#150e10',...r.players.map(color)];
+ const buckets=Array.from({length:241},()=>[]);
+ for(let i=0;i<r.stages.length;i++)buckets[r.stages.charCodeAt(i)-65].push(i*4);
+ canvas.width=W;canvas.height=H;
+ const a=canvas.getContext('2d'),g=ground.getContext('2d');
+ let at=-1,tinted,request;
+ const start=performance.now(),duration=12000,stride=2*r.players.length;
+ function frame(now){
+  const progress=Math.min(1,Math.max(0,(now-start)/duration));
+  if(progress===1){
+   drawReport(canvas,r,routes());done();return
+  }
+  if(tinted!==routes()){
+   tinted=routes();at=-1;
+   drawReport(ground,{...r,runs:'',players:[],craters:[]})
+  }
+  while(at<Math.floor(progress*240)){
+   for(const i of buckets[++at]){
+    const n=k=>r.runs.charCodeAt(i+k)-65;
+    g.fillStyle=palette[tinted?n(3):0];g.fillRect(n(0),n(1),n(2),1)
+   }
+  }
+  a.drawImage(ground,0,0);
+  const tick=progress*r.ticks,f=tick/12;
+  for(const p of r.players){
+   const i=Math.floor(f)*stride+2*p.id;
+   let x=r.frames.charCodeAt(i)-65,y=r.frames.charCodeAt(i+1)-65;
+   if(!(x>=0))continue;
+   const dx=r.frames.charCodeAt(i+stride)-65-x,dy=r.frames.charCodeAt(i+stride+1)-65-y;
+   if(Math.hypot(dx,dy)<40){x+=dx*(f%1);y+=dy*(f%1)}
+   a.fillStyle=color(p);a.strokeStyle='#fff';a.lineWidth=3;
+   a.beginPath();a.arc(x,y,12,0,2*Math.PI);a.fill();a.stroke()
+  }
+  for(const c of r.craters){
+   const age=(progress-c.tick/r.ticks)*duration;
+   if(age<0||age>400)continue;
+   a.globalAlpha=1-age/400;a.strokeStyle='#ffba46';a.lineWidth=9;
+   a.beginPath();a.arc(c.x,c.y,10+age*.13,0,2*Math.PI);a.stroke();a.globalAlpha=1
+  }
+  request=requestAnimationFrame(frame)
+ }
+ frame(start);
+ return ()=>cancelAnimationFrame(request)
 }

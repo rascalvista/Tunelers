@@ -1,6 +1,6 @@
 const english = {
   "Team DM 2 na 2": "Team DM 2 vs 2",
-  "Verze 1.1 · Gold Edition": "Version 1.1 · Gold Edition",
+  "Verze 1.1": "Version 1.1",
   "Hra s boty": "Play vs Bots",
   "Založit hru": "Host Game",
   "Připojit se": "Join Game",

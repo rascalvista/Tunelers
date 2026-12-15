@@ -1,6 +1,6 @@
 # Tunnelers
 
-## Tunnelers Online 1.1 – Gold Edition
+## Tunnelers Online 1.1
 
 Podzemní aréna pro dva až čtyři hráče. Hraj s boty, každý sám nebo ve dvojicích. K vítězství potřebuješ tři vyhraná kola.
 

@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=tunnelers';
+import {tr} from './language.js?v=classic';
 import {W,H,paint} from './engine.js?v=gold-en';
 export function report(w){
  if(w.status!=='end')throw Error(tr('Zápas ještě běží'));

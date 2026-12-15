@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=tunnelers';
+import {tr} from './language.js?v=classic';
 // Some mobile browsers only offer an edge-to-edge view from the Home Screen.
 export function setupDisplay(button, dialog){
  const doc=document, root=doc.documentElement;

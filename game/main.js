@@ -1,14 +1,14 @@
-import {tr,setupLanguage} from './language.js?v=tunnelers';
+import {tr,setupLanguage} from './language.js?v=classic';
 import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
-import {report,color,drawReport,replay,moleIds} from './report.js?v=gold-en';
+import {report,color,drawReport,replay,moleIds} from './report.js?v=classic';
 import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=gold-en';
 import {ready,scene} from './art.js?v=gold-en';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=tunnelers';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=gold-en';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=classic';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=classic';
 import {transmit,Client} from './network.js?v=gold-en';
 import * as audio from './audio.js?v=finale';
 
-import {setupDisplay} from './display.js?v=tunnelers';
+import {setupDisplay} from './display.js?v=classic';
 
 const switchLanguage=setupLanguage($('language'));
 init();

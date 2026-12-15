@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=tunnelers';
+import {tr} from './language.js?v=classic';
 // GitHub Pages has no API process. PeerJS arranges a direct WebRTC connection.
 // It is imported lazily, so a local game never opens a signaling connection.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

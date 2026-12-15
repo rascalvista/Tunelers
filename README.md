@@ -16,10 +16,6 @@ Všichni otevřete tuto verzi hry. Zakladatel zvolí počet hráčů a pošle os
 
 GitHub Pages hostuje statické soubory. Při online hře zprostředkuje navázání spojení veřejný PeerServer služby PeerJS. Hru simuluje zakladatel, ostatní hráči se připojují přes WebRTC. Hráči si mohou navzájem zpřístupnit síťové adresy. Pokud síť přímé spojení blokuje, zkuste stejnou Wi-Fi. Tato verze nemá vlastní záložní přenosový server. Hra s boty se k párovací službě nepřipojuje.
 
-## Spuštění a testy
-
-GitHub Pages může obsluhovat kořen větve main bez sestavení. Pro místní spuštění v kořeni projektu spusť `python3 -m http.server 8080` a otevři [localhost](http://localhost:8080/). Testy běží přes `npm test` v Node.js 22 nebo novějším.
-
 Součástí je [PeerJS 1.5.5](https://github.com/peers/peerjs) pod [licencí MIT](game/peerjs.LICENSE).
 
 Hudbu v menu spustíš klepnutím na notu. Písmo Jersey 10 je součástí hry pod [licencí SIL OFL](game/fonts/OFL.txt).

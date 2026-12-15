@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="stylesheet" href="game/type.css?v=1.0.7">
-<link rel="stylesheet" href="game/style.css?v=play-1797344461433">
+<link rel="stylesheet" href="game/style.css?v=play-1797369432724">
 <link rel="preload" href="atlas.png" as="image">
 </head>
 <body>
@@ -21,12 +21,23 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tunnelers"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
-<small id="release" data-version="1.1.0-uk">Verze 1.1</small>
+<small id="release" data-version="1.2.0">Verze 1.2</small>
+<button id="blackout" data-action="blackout" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M6 1h3v2H7v5h2v2h5v-1h1v3h-2v2h-3v1H5v-1H3v-2H1V6h1V4h2V2h2zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>Černočerná tma<span aria-hidden="true"></span></button>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
+<button class="block green" data-action="duel">Dva na jednom PC</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
 <div class="extras"><button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
 <button class="help" data-action="scores">♫ Hudba</button></div>
+</div>
+<div class="view" id="duel" hidden>
+<h1>Dva na jednom PC</h1>
+<div class="duoCards"><b>1 · WASD</b><b>2 · ↑ ← ↓ →</b>
+<span>Mezerník · Palba</span><span>Enter · Palba</span>
+<span>Q · Mina</span><span>Shift ⇧ · Mina</span></div>
+<span>První na 3 výhry · Esc pro pauzu</span>
+<button class="block amber" data-action="duelStart">Spustit hru</button>
+<button class="back" data-action="back">Zpět</button>
 </div>
 <div class="view" id="scores" hidden>
 <h1>Hudba</h1>
@@ -53,8 +64,8 @@
 <div class="label">Hráči</div>
 <div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button></div>
 <div class="choices" id="modes"><button data-teams="0">Každý sám</button><button data-teams="1">2 proti 2</button></div>
-<div class="label">Rychlost hry</div>
-<div class="choices" id="speed"><button data-speed="0">Pomalu</button><button data-speed="1">Normální</button><button data-speed="2">Rychle</button><button data-speed="3">Supra</button></div>
+<div class="label">Obtížnost botů</div>
+<div class="choices" id="levels"><button data-level="0">Nováček</button><button data-level="1">Veterán</button><button data-level="2">Elita</button></div>
 </div>
 <button class="block amber" id="create" data-action="create"></button>
 <button class="back" data-action="back">Zpět</button>
@@ -89,6 +100,7 @@
 <div id="message" aria-live="polite"></div>
 </main>
 <div id="game" hidden>
+<div id="duoPanel" hidden><div id="duoScore"></div><div class="duoViews"></div><div class="duoBars"><div></div><div></div></div></div>
 <div id="field"><canvas id="screen" width="720" height="405" aria-label="Pohled tvého tanku na podzemí"></canvas>
 <div id="hud"><div class="meter" id="health"><i data-pic="shield"></i><div></div></div><div id="score"></div><div class="meter" id="energy"><div></div><i data-pic="bolt"></i></div></div>
 </div>
@@ -117,5 +129,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js?v=play-uk-1"></script>
+<script type="module" src="game/main.js?v=play-1797369432724"></script>
 </body></html>

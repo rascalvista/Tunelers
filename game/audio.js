@@ -92,7 +92,10 @@ export function mix(e,me){
  if(edge>=2)return;
  const x=Math.max(-1,Math.min(1,dx));
  const v=Math.min(1,2-edge)/(1+Math.hypot(dx,y)*3);
- if(e.mine)note(69,18,1.25,1.35*v,x,'triangle');
+ if(e.mine){
+  note(1560,1560,.13,.48*v,x,'sine');
+  note(69,18,1.25,1.35*v,x,'triangle')
+ }
  if(e.shell||e.type==='impact'){
   note(125,29,.39,.86*v,x,'triangle');note(0,0,.32,.82*v,x,'noise');return
  }

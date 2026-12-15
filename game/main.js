@@ -5,7 +5,7 @@ import {ready,scene} from './art.js?v=1.0.7';
 import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.7';
 import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';
 import {transmit,Client} from './network.js?v=1.0.7';
-import * as audio from './audio.js?v=1.0.7';
+import * as audio from './audio.js?v=1.0.8';
 
 import {setupDisplay} from './display.js?v=1.0.7';
 
@@ -284,7 +284,13 @@ function inventory(w,p){
    const label=document.createElement('span');
    label.textContent=w.labels?.[id]||w.players[id].name;
    label.style.color=color({side:w.teams?id>>1:id,mark:w.teams?id%2:0});
-   if(line.childNodes.length)line.append(' ☠ ');
+   if(line.childNodes.length){
+    if(entry.cause==='mine'&&entry.killer===entry.victim){
+     line.append(' ☠ vlastní mina');
+     break
+    }
+    line.append(entry.cause==='mine'?' ☠ mina · ':' ☠ ')
+   }
    line.append(label)
   }
   $('feed').append(line)

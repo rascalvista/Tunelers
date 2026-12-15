@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=classic';
+import {tr} from './language.js?v=flags';
 // GitHub Pages has no API process. PeerJS arranges a direct WebRTC connection.
 // It is imported lazily, so a local game never opens a signaling connection.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

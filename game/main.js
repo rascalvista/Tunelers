@@ -1,14 +1,14 @@
-import {tr,setupLanguage} from './language.js?v=classic';
+import {tr,setupLanguage} from './language.js?v=flags';
 import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
-import {report,color,drawReport,replay,moleIds} from './report.js?v=classic';
+import {report,color,drawReport,replay,moleIds} from './report.js?v=flags';
 import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=gold-en';
 import {ready,scene} from './art.js?v=gold-en';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=classic';
-import {Wire,dial,openPeer,randomCode} from './rooms.js?v=classic';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=flags';
+import {Wire,dial,openPeer,randomCode} from './rooms.js?v=flags';
 import {transmit,Client} from './network.js?v=gold-en';
 import * as audio from './audio.js?v=finale';
 
-import {setupDisplay} from './display.js?v=classic';
+import {setupDisplay} from './display.js?v=flags';
 
 const switchLanguage=setupLanguage($('language'));
 init();

@@ -19,3 +19,11 @@ test('Czech defaults, English preference and translated UI copy',async()=>{
   for(const [,s] of code.matchAll(/tr\('([^']+)'\)/g))assert.notEqual(tr(s),s)
  }
 });
+
+test('Direct language links override the local preference for this visit',async()=>{
+ const {initialLanguage}=await import('../game/language.js');
+ assert.equal(initialLanguage('?lang=en','cs'),'en');
+ assert.equal(initialLanguage('?v=1&lang=cs','en'),'cs');
+ assert.equal(initialLanguage('?lang=other','en'),'en');
+ assert.equal(initialLanguage(''),'cs')
+});

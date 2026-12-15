@@ -142,8 +142,18 @@ const english = {
   "Stiskni M nebo tlačítko Mina. Po 3 s je nebezpečná všem. Soupeři vidí rozhrabanou hlínu a občasný červený záblesk. Můžeš mít dvě v terénu. V DM dostaneš jednu na začátku zápasu.": "Press M or tap Mine. After 3 seconds, anyone can trigger it, including you. Rivals see disturbed soil and an occasional red flash. You can have two mines in play. In Deathmatch, you start the match with one.",
   "Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.": "Everyone starts alone. Recharge energy at any base and restore your shield at your own. If either meter hits zero, your tank is out for the round."
 };
-let lang='cs';
-try{if(localStorage.getItem('tn-lang')==='en')lang='en'}catch{}
+export function initialLanguage(search,stored){
+ const requested=new URLSearchParams(search).get('lang');
+ if(requested==='en'||requested==='cs')return requested;
+ return stored==='en'?'en':'cs'
+}
+let stored;
+try{stored=localStorage.getItem('tn-lang')}catch{}
+let lang=initialLanguage(globalThis.location?.search,stored);
+const flags={
+ en:'<svg aria-hidden="true" width="30" height="18" viewBox="0 0 30 18"><path fill="white" d="M0 0h30v18H0z"/><path fill="#ce1126" d="M13 0h4v18h-4zM0 7h30v4H0z"/></svg>',
+ cs:'<svg aria-hidden="true" width="30" height="20" viewBox="0 0 30 20"><path fill="white" d="M0 0h30v20H0z"/><path fill="#d7141a" d="M0 10h30v10H0z"/><path fill="#11457e" d="M0 0l15 10L0 20z"/></svg>'
+};
 export function tr(value){
  if(lang==='cs')return value;
  const key=value.trim();
@@ -166,7 +176,7 @@ export function setupLanguage(button){
  }
  function render(){
   document.documentElement.lang=lang;
-  button.textContent=lang==='cs'?'EN':'CZ';
+  button.innerHTML=flags[lang==='cs'?'en':'cs'];
   button.title=lang==='cs'?'Switch to English':'Přepnout do češtiny';
   button.setAttribute('aria-label',button.title);
   for(const apply of bindings)apply()
@@ -175,6 +185,11 @@ export function setupLanguage(button){
  return ()=>{
   lang=lang==='cs'?'en':'cs';
   try{localStorage.setItem('tn-lang',lang)}catch{}
+  const url=new URL(location.href);
+  if(url.searchParams.has('lang')){
+   url.searchParams.set('lang',lang);
+   try{history.replaceState(history.state,'',url)}catch{}
+  }
   render();
   document.dispatchEvent(new Event('languagechange'))
  }

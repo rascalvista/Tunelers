@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=classic';
+import {tr} from './language.js?v=flags';
 import {menuArt,surface,tank} from './art.js?v=gold-en';
 import {paint} from './engine.js?v=gold-en';
 export const $=id=>document.getElementById(id);

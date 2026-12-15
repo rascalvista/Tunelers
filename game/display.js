@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=gold-en';
+import {tr} from './language.js?v=tunnelers';
 // Some mobile browsers only offer an edge-to-edge view from the Home Screen.
 export function setupDisplay(button, dialog){
  const doc=document, root=doc.documentElement;
@@ -17,8 +17,8 @@ export function setupDisplay(button, dialog){
   dialog.querySelector('p').textContent=!mobile.matches&&!isApple
    ?tr('Prohlížeč nepovolil celou obrazovku. Použij volbu Celá obrazovka v jeho nabídce.')
    :isApple
-   ?tr('Otevři hru v Safari. Klepni na Sdílet → Přidat na plochu. Pokud se zobrazí volba Otevřít jako webovou aplikaci, zapni ji. Pak spusť Tuneler z ikony na ploše.')
-   :tr('V nabídce prohlížeče vyber Instalovat aplikaci nebo Přidat na plochu. Pak spusť Tuneler z nové ikony.');
+   ?tr('Otevři hru v Safari. Klepni na Sdílet → Přidat na plochu. Pokud se zobrazí volba Otevřít jako webovou aplikaci, zapni ji. Pak spusť Tunnelers z ikony na ploše.')
+   :tr('V nabídce prohlížeče vyber Instalovat aplikaci nebo Přidat na plochu. Pak spusť Tunnelers z nové ikony.');
   if(!dialog.open)dialog.showModal();
  }
  async function toggle(auto=false){

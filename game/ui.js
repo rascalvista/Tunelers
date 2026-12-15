@@ -1,4 +1,4 @@
-import {tr} from './language.js?v=gold-en';
+import {tr} from './language.js?v=tunnelers';
 import {menuArt,surface,tank} from './art.js?v=gold-en';
 import {paint} from './engine.js?v=gold-en';
 export const $=id=>document.getElementById(id);
@@ -8,14 +8,15 @@ const alphabet={
  N:[99,115,123,123,111,111,103,99,99],
  E:[127,127,96,96,126,96,96,127,127],
  L:[96,96,96,96,96,96,96,127,127],
+ S:[63,127,96,124,62,31,3,127,126],
  R:[126,127,99,99,126,124,110,103,99]
 }
 export function logo(){
- const c=$('logo'),s=6;c.width=57*s;c.height=12*s;
+ const title='TUNNELERS',c=$('logo'),s=6;c.width=(8*title.length+1)*s;c.height=12*s;
  const a=c.getContext('2d');
  function draw(color,dx,dy,pad){
   a.fillStyle=color;
-  Array.from('TUNELER').forEach((letter,i)=>alphabet[letter].forEach((bits,y)=>{
+  Array.from(title).forEach((letter,i)=>alphabet[letter].forEach((bits,y)=>{
    for(let j=0;j<7;j++)if(bits&(64>>j))a.fillRect((1+i*8+j)*s+dx-pad,(1+y)*s+dy-pad,s+2*pad,s+2*pad)
   }))
  }

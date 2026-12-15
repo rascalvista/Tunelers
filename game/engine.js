@@ -409,7 +409,7 @@ export function step(w){
     const shell=p.shells>0;
     if(shell){
      p.shells--;
-     if(p.shells)p.reload=w.tick+120
+     if(p.shells)p.reload=w.tick+Math.round(.75/STEP)
     }
     w.shots.push({x:p.x,y:p.y,d:p.d,owner:p.id,age:0,shell});
     event(w,'fire',p.x,p.y,p.id);Object.assign(w.events.at(-1),{d:p.d,shell});

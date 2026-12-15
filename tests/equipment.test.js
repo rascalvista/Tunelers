@@ -36,7 +36,7 @@ test('Nejvýše dvě miny na hráče, společný fraglimit v Team DM',()=>{
  assert.equal(w.feed[0].victim,2)
 });
 
-test('Skrytá bedna, deset ran po dvou sekundách a návrat k laseru',()=>{
+test('Skrytá bedna, deset ran po 0,75 s a návrat k laseru',()=>{
  const w=match(),p=w.players[0];
  w.boxes=[{x:p.x,y:p.y,item:'shells'}];
  assert.equal(view(w,0).boxes.length,0);
@@ -48,7 +48,7 @@ test('Skrytá bedna, deset ran po dvou sekundách a návrat k laseru',()=>{
   for(const e of w.events)if(e.type==='fire'&&e.t===w.tick)shots.push(e)
  }
  assert.equal(p.shells,0);
- assert.deepEqual(shots.filter(s=>s.shell).map(s=>s.t),Array.from({length:10},(_,i)=>1+i*120));
+ assert.deepEqual(shots.filter(s=>s.shell).map(s=>s.t),Array.from({length:10},(_,i)=>1+i*45));
  assert.equal(shots[10].shell,false)
 });
 

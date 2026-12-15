@@ -159,7 +159,7 @@ html,body{height:100%;overscroll-behavior:none}
 }
 #app:not(.play):before{background:radial-gradient(ellipse 29% 56% at 50% 50%,#100807ee 0%,#100807ae 65%,transparent 100%)}
 #menu.small:before{background:radial-gradient(ellipse closest-side,#160c09 60%,#160c0900 135%)}
-#app:has(#menu.small):not(.play):before{background:#10070684}
+#app.play:has(#menu.small):not(.play):before{background:#10070684}
 @media(orientation:portrait){
  #app:not(.play):before{background:radial-gradient(ellipse 77% 36% at 50% 51%,#100907ec 10%,#100806af 68%,transparent 100%)}
  #menu:not(.small) header{margin-bottom:clamp(20px,5vh,40px)}
@@ -182,7 +182,7 @@ html,body{height:100%;overscroll-behavior:none}
 #stats tr:first-child{color:#ffce76}
 #panel:has(#stats:not([hidden])){width:min(83cqw,540px);gap:1cqh;padding:2cqh}
 #backMap{font-size:20px}
-#app:has(#atlas:not([hidden])) #tools,#app:has(#stats:not([hidden])) #tools{display:none}
+#app.play:has(#atlas:not([hidden])) #tools,#app.play:has(#stats:not([hidden])) #tools{display:none}
 @container(max-height:400px){
  #panel:has(#stats:not([hidden])) h1{font-size:22px}
  #panel:has(#stats:not([hidden])) button{min-height:0;height:10cqh;font-size:18px;padding:0}
@@ -193,7 +193,7 @@ html,body{height:100%;overscroll-behavior:none}
 #cinema{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#100b09}
 #introFilm{width:min(100cqw,200cqh);height:auto;image-rendering:pixelated}
 #skipIntro{position:absolute;right:4%;bottom:5%;color:#ffe7b0;background:#21160ee8;padding:5px 12px;border:1px solid #986539}
-#app:has(#cinema:not([hidden])) #tools{display:none}
+#app.play:has(#cinema:not([hidden])) #tools{display:none}
 .mapActions{display:flex;gap:12px}
 .mapActions button{font:inherit;background:#322117;border:1px solid #98774c;color:#ffe4aa;padding:4px 12px}
 #routes[aria-pressed=true]{background:#80531b;color:white;box-shadow:inset 0 -2px #ffc355}
@@ -215,3 +215,4 @@ html,body{height:100%;overscroll-behavior:none}
  #menu.small #scores{width:min(72vw,480px);gap:5px}
  #scores .albums button{min-height:37px}
 }
+#tools #language{font-size:21px;color:#ffda8a}

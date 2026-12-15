@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.11&hints=soil';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=gold-en';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }

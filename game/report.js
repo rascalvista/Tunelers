@@ -1,6 +1,7 @@
-import {W,H,paint} from './engine.js?v=1.0.11&hints=soil';
+import {tr} from './language.js?v=gold-en';
+import {W,H,paint} from './engine.js?v=gold-en';
 export function report(w){
- if(w.status!=='end')throw Error('Zápas ještě běží');
+ if(w.status!=='end')throw Error(tr('Zápas ještě běží'));
  const runs=[],stages=[];
  const stage=i=>Math.ceil(w.openedAt[i]*240/Math.max(1,w.tick));
  for(let i=0;i<w.g.length;){

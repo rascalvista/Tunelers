@@ -1,5 +1,6 @@
-import {menuArt,surface,tank} from './art.js?v=1.0.11&hints=soil';
-import {paint} from './engine.js?v=1.0.11&hints=soil';
+import {tr} from './language.js?v=gold-en';
+import {menuArt,surface,tank} from './art.js?v=gold-en';
+import {paint} from './engine.js?v=gold-en';
 export const $=id=>document.getElementById(id);
 const alphabet={
  T:[127,127,28,28,28,28,28,28,28],
@@ -60,7 +61,7 @@ export function hud(w,me){
  const key=w.scores.join()+':'+me.hp+':'+me.power+':'+me.side;
  if(key===cached)return;cached=key;
  for(let [n,val] of [['health',me.hp],['energy',me.power]]){
-   const el=$(n);el.setAttribute('aria-label',(n==='health'?'Štít ':'Energie ')+Math.ceil(val)+' %');
+   const el=$(n);el.setAttribute('aria-label',(n==='health'?tr('Štít '):tr('Energie '))+Math.ceil(val)+' %');
    el.querySelectorAll('span').forEach((s,i)=>s.classList.toggle('lit',i*10<val))
  }
  $('score').innerHTML=w.scores.map((n,i)=>'<span style="color:'+(i===me.side?'#ffde8e':'#ffefd2')+'"><em style="--color:'+paint[i]+'"></em>'+Number(n)+'</span>').join('∶')

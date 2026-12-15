@@ -1,3 +1,4 @@
+import {tr} from './language.js?v=gold-en';
 // Some mobile browsers only offer an edge-to-edge view from the Home Screen.
 export function setupDisplay(button, dialog){
  const doc=document, root=doc.documentElement;
@@ -9,15 +10,15 @@ export function setupDisplay(button, dialog){
  const supported=()=>doc.fullscreenEnabled&&typeof root.requestFullscreen==='function';
  function refresh(){
   button.hidden=installed()||(!supported()&&!mobile.matches&&!isApple);
-  const title=doc.fullscreenElement?'Ukončit celou obrazovku':supported()?'Celá obrazovka':'Jak hrát bez lišt';
+  const title=doc.fullscreenElement?tr('Ukončit celou obrazovku'):supported()?tr('Celá obrazovka'):tr('Jak hrát bez lišt');
   button.title=title;button.setAttribute('aria-label',title);
  }
  function explain(){
   dialog.querySelector('p').textContent=!mobile.matches&&!isApple
-   ?'Prohlížeč nepovolil celou obrazovku. Použij volbu Celá obrazovka v jeho nabídce.'
+   ?tr('Prohlížeč nepovolil celou obrazovku. Použij volbu Celá obrazovka v jeho nabídce.')
    :isApple
-   ?'Otevři hru v Safari. Klepni na Sdílet → Přidat na plochu. Pokud se zobrazí volba Otevřít jako webovou aplikaci, zapni ji. Pak spusť Tuneler z ikony na ploše.'
-   :'V nabídce prohlížeče vyber Instalovat aplikaci nebo Přidat na plochu. Pak spusť Tuneler z nové ikony.';
+   ?tr('Otevři hru v Safari. Klepni na Sdílet → Přidat na plochu. Pokud se zobrazí volba Otevřít jako webovou aplikaci, zapni ji. Pak spusť Tuneler z ikony na ploše.')
+   :tr('V nabídce prohlížeče vyber Instalovat aplikaci nebo Přidat na plochu. Pak spusť Tuneler z nové ikony.');
   if(!dialog.open)dialog.showModal();
  }
  async function toggle(auto=false){
@@ -29,6 +30,7 @@ export function setupDisplay(button, dialog){
   }catch{if(!auto)explain()}
  }
  doc.addEventListener('fullscreenchange',refresh);
+ doc.addEventListener('languagechange',refresh);
  standalone.addEventListener?.('change',refresh);
  refresh();
  return toggle

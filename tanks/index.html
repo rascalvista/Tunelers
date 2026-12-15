@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tunnelers Online</title>
+<meta name="theme-color" content="#150c09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tunnelers">
+<link rel="manifest" href="manifest.webmanifest?v=tunnelers">
+<link rel="icon" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="stylesheet" href="game/type.css?v=1.0.7">
+<link rel="stylesheet" href="game/style.css?v=play-1797375239778">
+<link rel="preload" href="atlas.png" as="image">
+</head>
+<body>
+<div id="app">
+<canvas id="wall" aria-hidden="true"></canvas>
+<main id="menu">
+<header><canvas id="logo" role="img" aria-label="Tunnelers"></canvas><div class="sub">ONLINE</div></header>
+<div id="home" class="view">
+<small id="release" data-version="1.2.1-br2">Verze 1.2.1</small>
+<button id="blackout" data-action="blackout" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M6 1h3v2H7v5h2v2h5v-1h1v3h-2v2h-3v1H5v-1H3v-2H1V6h1V4h2V2h2zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>Černočerná tma<span aria-hidden="true"></span></button>
+<button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
+<button class="block green" data-action="duel">Dva na jednom PC</button>
+<button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
+<button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
+<div class="extras"><button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
+<button class="help" data-action="scores">♫ Hudba</button></div>
+</div>
+<div class="view" id="duel" hidden>
+<h1>Dva na jednom PC</h1>
+<div class="duoCards"><b>1 · WASD</b><b>2 · ↑ ← ↓ →</b>
+<span>Mezerník · Palba</span><span>Enter · Palba</span>
+<span>Q · Mina</span><span>Shift ⇧ · Mina</span></div>
+<span>První na 3 výhry · Esc pro pauzu</span>
+<button class="block amber" data-action="duelStart">Spustit hru</button>
+<button class="back" data-action="back">Zpět</button>
+</div>
+<div class="view" id="scores" hidden>
+<h1>Hudba</h1>
+<div class="albums">
+<section><h2>V menu</h2>
+<button data-track="0">Železný pochod</button>
+<button data-track="1">Konvoj</button>
+<button data-track="2">Slévárna</button>
+</section>
+<section><h2>Ve hře</h2>
+<button data-track="3">Pod povrchem</button>
+<button data-track="4">Hluboká šachta</button>
+<button data-track="5">Noční hlídka</button>
+</section>
+</div>
+<span>Výběrem skladbu přehraješ a uložíš.</span>
+<button class="block amber" data-action="back">Zpět</button>
+</div>
+<div class="view" id="setup" hidden>
+<h1 id="modeTitle">Hra s boty</h1>
+<div id="settings"><label class="nickname">Tvoje jméno <input id="nick" maxlength="14" placeholder="Hráč" autocomplete="nickname"></label>
+<div class="choices"><button data-dm="0">Na 3 výhry</button><button data-dm="1">Deathmatch</button><button data-dm="2">Battle Royale</button></div><div id="brHint" hidden>Jedno kolo · Jen kanóny · Bez energie. V bednách jsou až 3 štíty na tank. Kruh se stáhne za 90 s po 20 s přípravy.</div>
+<label id="limitRow" hidden>Fraglimit <select id="limit"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option></select></label>
+<div class="label">Hráči</div>
+<div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button><button data-count="5">5</button><button data-count="6">6</button><button data-count="7">7</button><button data-count="8">8</button></div>
+<div class="choices" id="modes"><button data-teams="0">Každý sám</button><button data-teams="1">2 proti 2</button></div>
+<div class="label">Obtížnost botů</div>
+<div class="choices" id="levels"><button data-level="0">Nováček</button><button data-level="1">Veterán</button><button data-level="2">Elita</button></div>
+</div>
+<button class="block amber" id="create" data-action="create"></button>
+<button class="back" data-action="back">Zpět</button>
+</div>
+<div class="view" id="join" hidden>
+<h1>Připojit se</h1><label class="nickname">Tvoje jméno <input id="guestNick" maxlength="14" placeholder="Hráč" autocomplete="nickname"></label>
+<label for="code">Kód od zakladatele</label>
+<input id="code" maxlength="6" placeholder="− − − − − −" autocapitalize="characters" autocomplete="off" spellcheck="false">
+<button class="block green" id="connect" data-action="connect">Připojit se</button>
+<button class="back" data-action="back">Zpět</button>
+</div>
+<div class="view" id="lobby" hidden>
+<h1>Herní místnost</h1>
+<button id="roomcode" data-action="copy" aria-label="Kopírovat kód"></button>
+<div id="format"></div>
+<div id="roster"></div>
+<button id="launch" class="block amber" data-action="launch">Spustit hru</button>
+<button class="back" data-action="back">Opustit místnost</button>
+</div>
+<div class="view" id="help" hidden>
+<h1>Jak se hraje</h1>
+<div class="guide">
+<p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
+<p><b>Battle Royale</b> Vyhrává poslední tank. Po 20 s se kruh začne stahovat. Za hranicí ubývá pancíř. Základny neopravují. Kanón má neomezenou munici. Pod shluky kamínků najdeš bedny. Každá přidá jeden štít až do tří. Štít pohltí jeden zásah, plný pancíř vydrží dva.</p>
+<p><b>Deathmatch</b> Každý sám nebo 2 na 2 se společným skóre. Za zničený nepřátelský tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1,5 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
+<p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
+<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Palba spoluhráče nezraní.</p>
+<p><b>Bedny</b> Shluk světlých kamínků v hlíně značí bednu. Najdeš v ní minu nebo 10 střel do kanónu. Každá střela ubere půl štítu, nabíjení trvá 0,75 s. Pak se vrátí laser.</p>
+<p><b>Miny</b> Stiskni M nebo tlačítko Mina. Po 3 s je nebezpečná všem. Soupeři vidí rozhrabanou hlínu a občasný červený záblesk. Můžeš mít dvě v terénu. V DM dostaneš jednu na začátku zápasu.</p>
+<p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
+</div><button class="block amber" data-action="back">Rozumím</button>
+</div>
+<div id="message" aria-live="polite"></div>
+</main>
+<div id="game" hidden>
+<div id="duoPanel" hidden><div id="duoScore"></div><div class="duoViews"></div><div class="duoBars"><div></div><div></div></div></div>
+<div id="field"><canvas id="screen" width="720" height="405" aria-label="Pohled tvého tanku na podzemí"></canvas>
+<div id="hud"><div class="meter" id="health"><i data-pic="shield"></i><div></div></div><div id="score"></div><div class="meter" id="energy"><div></div><i data-pic="bolt"></i></div></div>
+</div>
+<div id="touch"><div id="stick"><div></div></div><div id="fire"><i data-pic="hit"></i></div></div>
+<div id="feed"></div><div id="ammo"></div><button hidden id="mine" data-action="mine">Mina</button>
+<div id="net"></div><div id="notice"></div>
+<div hidden id="tribute" role="status"><strong>FOR GEOFF SILVERTON</strong><span>Thanks for digging the first tunnel.</span><span>1991</span><span class="credit">Made by Adam Čambor</span></div>
+<button hidden id="watch" data-action="watch"></button>
+<div hidden id="cinema"><canvas id="introFilm" width="720" height="360" aria-label="Tank startuje v hangáru"></canvas><button id="skipIntro" data-action="skipIntro">Přeskočit</button></div>
+<div hidden id="atlas" data-action="stats"><strong id="mapTitle"></strong><canvas id="overview"></canvas><span id="legend"></span><span id="mapHint">Číslo = poslední pozice · × = zničení</span><div class="mapActions"><button id="routes" data-action="routes" aria-pressed="false">Trasy</button><button data-action="stats">Výsledky ›</button></div></div>
+<div id="overlay" hidden><div id="panel"><h1 id="result"></h1><div id="details"></div><table hidden id="stats"></table><button hidden id="backMap" data-action="map">‹ Celá mapa</button>
+<button class="block amber" data-action="resume" id="resume">Pokračovat</button>
+<button class="block blue" data-action="again" id="again">Odveta</button>
+<button class="back" data-action="back" id="quit">Ukončit hru</button></div></div>
+</div>
+<div id="tools">
+<button id="language" data-action="language" aria-label="Switch to English"></button>
+<button id="music" data-action="music" aria-label="Hudba"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h4V2h6v10h-1v1h-3v-1h-1v-2h1V9h2V5H9v1H7v8H6v1H3v-1H2v-2h1v-1h2z"/></svg></i></button>
+<button id="sound" data-action="sound" aria-label="Zvuk"></button>
+<button id="full" data-action="full" aria-label="Celá obrazovka"><i data-pic="full"></i></button>
+<button id="pause" data-action="pause" aria-label="Herní nabídka" hidden><i data-pic="pause"></i></button>
+</div>
+</div>
+<dialog id="install" aria-labelledby="installTitle">
+<h1 id="installTitle">Hra bez lišt</h1>
+<p id="installText"></p>
+<form method="dialog"><button class="block amber">Rozumím</button></form>
+</dialog>
+<script type="module" src="game/main.js?v=play-1797375239778"></script>
+</body></html>

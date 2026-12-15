@@ -71,12 +71,29 @@ function resultsMap(){
   if(moles.has(p.id)){
    const badge=document.createElement('img');
    badge.alt=badge.title='Krtek zápasu';
-   badge.style.cssText='width:1.2em;vertical-align:middle;margin-left:.25em;float:right';
-   badge.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-   <path fill="#ffc04b" d="M4 1h8v2h2v2h1v7h-2v2H3v-2H1V5h1V3h2z"/>
-   <path fill="#392934" d="M5 3h6v2h2v7H3V5h2z"/>
-   <path fill="#fff" d="M5 6h2v2H5zm4 0h2v2H9z"/>
-   <path fill="#f69787" d="M6 9h4v2H6zM2 11h3v2H2zm9 0h3v2h-3z"/></svg>`);
+   badge.style.cssText='width:1.38em;height:1.38em;vertical-align:middle;margin-left:.25em;float:right;image-rendering:pixelated';
+   badge.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" shape-rendering="crispEdges">
+   <style>
+    .glint{opacity:0}
+    @media (prefers-reduced-motion:no-preference){
+     .shine{animation:sweep 3.8s linear infinite}
+     .glint{animation:flash 3.8s steps(3) infinite;transform-origin:15px 4px}
+    }
+    @keyframes sweep{0%,10%{transform:translateX(0)}29%,100%{transform:translateX(24px)}}
+    @keyframes flash{0%,19%,33%,100%{opacity:0;transform:scale(.3)}24%,26%{opacity:1;transform:scale(1)}}
+   </style>
+   <path stroke="#532705" stroke-width="4" d="M2 18L15 5"/>
+   <path stroke="#ce7627" stroke-width="2.5" d="M2 18L15 5"/>
+   <path stroke="#ffce6b" d="M2 17L14 5"/>
+   <defs><path id="head" d="M2 3h3V2h5v1h3v1h2v2h2v2h1v3h1v5h-1v2h-1v-3h-1v-2h-1v-2h-2V9h-2V7H9V6H7V5H4V4H2Z"/>
+   <clipPath id="cut"><use href="#head"/></clipPath></defs>
+   <use href="#head" fill="#ffbe13" stroke="#a45307" stroke-width="1.5"/>
+   <use href="#head" fill="#ffbf13"/>
+   <path fill="#fff49c" d="M2 3h3V2h5v1h3v1h2v2h-2V5h-3V4H2ZM15 6h2v2h1v3h-1V9h-1V8h-1Z"/>
+   <path fill="#ed8107" d="M10 6h4v4h-1V9h-2V7h-1Z"/>
+   <path fill="#fff280" d="M12 6h2v2h-2Z"/>
+   <g clip-path="url(#cut)"><path class="shine" fill="white" d="M-3 0H0L-5 20H-8Z"/></g>
+   <g class="glint" fill="white"><path d="M15 0h1v8h-1zM11 4h9v1h-9zM14 3h3v3h-3z"/></g></svg>`);
    name.prepend(badge)
   }
  }

@@ -87,3 +87,19 @@ test('Osm beden, kamínky jen u zakopaných beden v dohledu',()=>{
  assert.deepEqual(view(w,0).gravel,[]);
  assert.deepEqual(view(w,0).boxes,[])
 });
+
+test('Soupeř vidí hlínu a záblesk, tým původní ikonu',()=>{
+ const w=match(),p=w.players[0];
+ p.place=true;step(w);
+ assert.deepEqual(view(w,1).soilHints,[]);
+ const hint=()=>view(w,2).soilHints[0];
+ assert.deepEqual(hint(),{x:p.x,y:p.y,flash:false});
+ w.tick=w.mines[0].armed;
+ for(let i=0;i<9;i++,w.tick++)assert.equal(hint().flash,true);
+ assert.equal(hint().flash,false);
+ while(!hint().flash&&w.tick<w.mines[0].armed+481)w.tick++;
+ const gap=w.tick-w.mines[0].armed;
+ assert.ok(gap>=300&&gap<=480);
+ w.players[2].x+=300;assert.equal(hint(),undefined);
+ w.players[2].x-=300;w.mines=[];assert.equal(hint(),undefined)
+});

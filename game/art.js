@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.11';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.11&hints=soil';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -267,6 +267,20 @@ const gravel=surface(50,36);
   a.restore()
  }
 }
+const disturbed=surface(32,32),flashing=surface(32,32);
+{
+ const a=pixels(disturbed);
+ a.translate(16,16);
+ for(const [x,y,w,h,col] of [[-11,1,6,3,'54311f'],[-7,-3,6,3,'42251c'],[-3,-5,7,3,'51301f'],[4,-3,4,3,'331b14'],[8,0,4,3,'60361e'],[2,3,6,3,'382016'],[-6,4,4,2,'4d2a19'],[-14,-3,2,2,'855030'],[6,-7,3,2,'57301b'],[12,5,2,2,'6d4022'],[-9,0,3,2,'845032']]){
+  a.fillStyle='#'+col;a.fillRect(x,y,w,h)
+ }
+ const b=pixels(flashing),glow=b.createRadialGradient(16,16,0,16,16,16);
+ b.drawImage(disturbed,0,0);
+ glow.addColorStop(0,'#ff1900cc');glow.addColorStop(1,'#ff140000');
+ b.fillStyle=glow;b.fillRect(0,0,32,32);
+ b.fillStyle='#ff2812';b.fillRect(13,13,6,6);
+ b.fillStyle='#ffcb85';b.fillRect(15,15,2,2)
+}
 function drawGear(a,gear,tick,x,y){
  for(const b of gear.gravel||[])a.drawImage(gravel,Math.round((b.x-x)*3)-25,Math.round((b.y-y)*3)-18);
  for(const box of gear.boxes||[]){
@@ -277,6 +291,9 @@ function drawGear(a,gear,tick,x,y){
   a.fillStyle='#343828';a.fillRect(u-13,v-3,26,3);
   for(const stripe of [-10,7])a.fillRect(u+stripe,v-9,3,19);
   a.fillStyle='#ffdc78';a.fillRect(u-3,v-4,6,6)
+ }
+ for(const hint of gear.soilHints||[]){
+  a.drawImage(hint.flash?flashing:disturbed,Math.round((hint.x-x)*3)-16,Math.round((hint.y-y)*3)-16)
  }
  for(const mine of gear.mines||[]){
   const u=Math.round((mine.x-x)*3),v=Math.round((mine.y-y)*3);

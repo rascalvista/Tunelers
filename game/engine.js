@@ -278,6 +278,11 @@ export function equipment(w,id){
  const side=w.players[id].side;
  return {
   mines:w.mines.filter(m=>m.side===side),
+  soilHints:w.mines.filter(m=>m.side!==side).map(({x,y,armed})=>{
+   const period=300+Math.abs(Math.round(x*37+y*71+armed*13))%181;
+   const age=w.tick-armed;
+   return {x,y,flash:age>=0&&age%period<9}
+  }),
   gravel:w.boxes.filter(b=>!b.due&&!carved(w.g,b.x,b.y)).map(({x,y})=>({x,y})),
   boxes:w.boxes.filter(b=>!b.due&&carved(w.g,b.x,b.y))
  }
@@ -507,7 +512,7 @@ export function view(w,id){
    sounds.push({type:e.type,n:e.n,id:e.id,x:e.x,y:e.y,shell:e.shell,mine:e.mine,audioOnly:true})
   }
  }
- return {placed:gear.mines.filter(m=>m.owner===id).length,feed:w.feed.slice(),mines:gear.mines.filter(visible),boxes:gear.boxes.filter(visible),gravel:gear.gravel.filter(visible),pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+ return {placed:gear.mines.filter(m=>m.owner===id).length,feed:w.feed.slice(),mines:gear.mines.filter(visible),soilHints:gear.soilHints.filter(visible),boxes:gear.boxes.filter(visible),gravel:gear.gravel.filter(visible),pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
   alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig,stock,shells,reload,pickup})=>({...(id===viewer?{stock,shells,reload,pickup}:{}),id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
   shots:w.shots.filter(visible).map(s=>({...s})),events:sounds,bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }

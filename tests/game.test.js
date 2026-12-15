@@ -307,11 +307,29 @@ test('Bot projede oběma vraty i po změně cíle a při návratu dobije energii
   const w=arena(2,false,speed,[0]),[p,q]=w.players,b=w.bases[0];
   w.rocks=[];w.g.fill(1);w.boxes=[];
   Object.assign(b,{x:650,y:400});
+  Object.assign(w.bases[1],{x:1200,y:500});
   Object.assign(q,{x:1200,y:500});
   Object.assign(p,{x:650+(returning?17:0),y:400+sign*44,power:returning?10:100});
   Object.assign(p.brain,{exit:sign,goal:{x:650,y:400-sign*240},timeout:30,trail:30});
   for(let i=0;i<165;i++){step(w);if(returning&&p.power>50)break}
   if(returning)assert.ok(Math.abs(p.y-b.y)<=21&&p.power>40);
   else assert.ok((p.y-b.y)*sign < -60)
+ }
+});
+
+test('Bot zvenku objede všechny rohy při průzkumu i návratu k dobíjení',()=>{
+ for(let speed=0;speed<4;speed++)for(const sx of [-1,1])for(const sy of [-1,1]){
+  const w=arena(2,false,speed,[0]),[p,q]=w.players,b=w.bases[0];
+  w.rocks=[];w.boxes=[];w.g.fill(1);
+  Object.assign(w.bases[1],{x:1200,y:500});
+  Object.assign(q,{x:1200,y:500});Object.assign(b,{x:650,y:400});
+  for(const back of [false,true]){
+   Object.assign(p,{x:b.x+44*sx,y:b.y+41*sy,power:back?10:100,moving:false});
+   Object.assign(p.brain,{path:[{x:b.x,y:b.y,cost:0}],at:0,avoid:0,
+     goal:{x:b.x-145*sx,y:b.y-90*sy},timeout:30,trail:30});
+   const reached=()=>back?p.power>35:(p.x-b.x)*sx < -60;
+   for(let i=0;i<330&&!reached();i++)step(w);
+   assert.ok(p.alive&&reached(),JSON.stringify({speed,sx,sy,back,x:p.x,y:p.y}))
+  }
  }
 });

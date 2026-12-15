@@ -151,6 +151,27 @@ function gateDirection(offset,sign){
  if(Math.abs(offset)>GATE-R-1)return offset>0?4:0;
  return sign>0?2:6
 }
+// Stay outside the wall until the entire hull has cleared the corner.
+// The same rule works on either side and on either end of the room.
+function aroundBase(p,base,target){
+ const x=p.x-base.x,y=p.y-base.y,tx=target.x-base.x,ty=target.y-base.y;
+ const edge=OUTER+R,clear=edge+2;
+ const side=Math.abs(x)>edge,end=Math.abs(y)>edge;
+ if(!side&&!end)return -1;
+ if(Math.sign(x)*tx>edge&&side||Math.sign(y)*ty>edge&&end)return -1;
+ if(Math.abs(tx)<=edge&&Math.abs(ty)<=edge){
+   if(end&&(!side||Math.abs(y)>=clear))return gateDirection(x,-y);
+   return y>=0?2:6
+ }
+ // A straight pass through both gates is already clear.
+ if(Math.abs(x)<GATE-R&&Math.abs(tx)<GATE-R)return -1;
+ if(side&&(!end||Math.abs(y)<clear||Math.abs(tx)<=edge)){
+   const sign=Math.abs(ty)>edge?ty:y;
+   return sign>=0?2:6
+ }
+ const sign=Math.abs(tx)>edge?tx:x;
+ return sign>=0?0:4
+}
 function ai(w,p){
  const b=p.brain,t=w.clock;
  // Remember the route actually travelled. Nearby revisits erase loops.
@@ -179,12 +200,10 @@ function ai(w,p){
  const clear=OUTER+R+1;
  if(b.returning){
    b.exit=null;
-   // On the final approach, line up outside the wall before driving in.
-   if(!dock&&Math.abs(v)<=clear+8&&Math.abs(u)<INNER-R&&Math.abs(v)>21){
-     const dir=gateDirection(u,-v);
-     if(!w.players.some(o=>o.alive&&o.id!==p.id&&dist(p,o)<19)){
-       p.input={dir,fire:false};return
-     }
+   if(!dock&&nearBase(p,home,55)&&!w.players.some(o=>o.alive&&o.id!==p.id&&dist(p,o)<19)){
+     const dir=Math.abs(v)<=OUTER+R&&Math.abs(u)<GATE-R
+       ?gateDirection(u,-v):aroundBase(p,home,home);
+     if(dir>=0){p.input={dir,fire:false};return}
    }
    while(route.length>1&&dist(p,route.at(-1))<4)route.pop();
    const q=route.length===1&&dist(p,route[0])<4?home:route.at(-1);
@@ -205,6 +224,7 @@ function ai(w,p){
  // when the slower exploration planner has not picked a new direction yet.
  const inGate=Math.abs(u)<INNER-R&&Math.abs(v)<clear;
  if(!inGate)b.exit=null;
+ const nearby=w.bases.find(base=>nearBase(p,base,55));
  if(t<b.at){
    if(inGate&&b.exit)p.input={dir:gateDirection(u,b.exit),fire:false};
    return
@@ -250,6 +270,10 @@ function ai(w,p){
  let fire=!!enemy&&t>b.react&&off<10&&Math.random()>.1;
  if(!enemy&&p.dig&&p.power>64&&t%7<1)fire=true;
  const pass=k=>{let [x,y]=dirs[k];return fits(w,p.x+x*8,p.y+y*8)&&fits(w,p.x+x*3,p.y+y*3)};
+ const detour=nearby?aroundBase(p,nearby,target):-1;
+ if(detour>=0&&pass(detour)&&(p.moving||p.input.dir!==detour)){
+   b.avoid=0;p.input={dir:detour,fire:false};return
+ }
  if(b.avoid>t&&pass(b.turn))d=b.turn;
  else if(!pass(d)||(!p.moving&&p.input.dir>=0&&!(enemy&&off<8))){
    let s=Math.random()>.5?1:-1;

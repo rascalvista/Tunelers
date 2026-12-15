@@ -1,5 +1,5 @@
-import {menuArt,surface,tank} from './art.js?v=1.0.7';
-import {paint} from './engine.js?v=1.0.7';
+import {menuArt,surface,tank} from './art.js?v=1.0.11';
+import {paint} from './engine.js?v=1.0.11';
 export const $=id=>document.getElementById(id);
 const alphabet={
  T:[127,127,28,28,28,28,28,28,28],

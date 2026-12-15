@@ -1,10 +1,10 @@
 import {drawIntro,introDuration,prepareIntro} from './intro.js?v=1.0.7';
-import {report,color,drawReport,replay,moleIds} from './report.js?v=1.0.9';
-import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.9';
-import {ready,scene} from './art.js?v=1.0.7';
-import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.7';
+import {report,color,drawReport,replay,moleIds} from './report.js?v=1.0.11';
+import {camera,arena,equipment,step,angle,STEP,view,sides} from './engine.js?v=1.0.11';
+import {ready,scene} from './art.js?v=1.0.11';
+import {init,$,pic,hud,drawMenu,animateMenu,thumbnail} from './ui.js?v=1.0.11';
 import {Wire,dial,openPeer,randomCode} from './rooms.js?v=1.0.7';
-import {transmit,Client} from './network.js?v=1.0.7';
+import {transmit,Client} from './network.js?v=1.0.11';
 import * as audio from './audio.js?v=1.0.8';
 
 import {setupDisplay} from './display.js?v=1.0.7';

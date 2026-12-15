@@ -69,3 +69,21 @@ test('Zvuk za okrajem nezobrazuje výbuch, vzdálené události se neposílají'
  assert.equal(events.length,1);assert.equal(events[0].audioOnly,true);
  assert.equal(events[0].rays,undefined)
 });
+
+test('Osm beden, kamínky jen u zakopaných beden v dohledu',()=>{
+ const w=arena(2,false,1,[],100);
+ assert.equal(w.boxes.length,8);
+ const [p,q]=w.players;
+ Object.assign(p,{x:500,y:400});
+ Object.assign(q,{x:900,y:400});
+ w.g.fill(0);
+ w.boxes=[{x:550,y:400,item:'mine'},{x:510,y:400,due:200}];
+ assert.deepEqual(view(w,0).gravel,[{x:550,y:400}]);
+ assert.deepEqual(view(w,1).gravel,[]);
+ w.g[400*W+550]=1;
+ assert.deepEqual(view(w,0).gravel,[]);
+ assert.equal(view(w,0).boxes.length,1);
+ p.x=550;step(w);
+ assert.deepEqual(view(w,0).gravel,[]);
+ assert.deepEqual(view(w,0).boxes,[])
+});

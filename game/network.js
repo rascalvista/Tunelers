@@ -1,4 +1,4 @@
-import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.7';
+import {camera,view,patch,unpack,W,H,advance,dirs,dist,clamp} from './engine.js?v=1.0.11';
 export function transmit(w,link,force=false){
  const p=camera(w,link.id),last=link.last;
  if(!p||link.dead)return;

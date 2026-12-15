@@ -117,7 +117,7 @@ export function arena(count=4,teams=false,speed=1,bots=[],seed=Math.floor(Math.r
 }
 function reset(w){
  w.mines=[];w.feed=[];w.boxes=[];
- for(let i=0;i<5;i++)w.boxes.push(buriedBox(w));
+ for(let i=0;i<8;i++)w.boxes.push(buriedBox(w));
  w.tracks=[];w.shots=[];w.events=[];w.status='play';w.wait=0;w.winner=-1;
  for(const p of w.players){
   p.stock=1;p.shells=0;p.reload=0;p.pickup=null;
@@ -278,6 +278,7 @@ export function equipment(w,id){
  const side=w.players[id].side;
  return {
   mines:w.mines.filter(m=>m.side===side),
+  gravel:w.boxes.filter(b=>!b.due&&!carved(w.g,b.x,b.y)).map(({x,y})=>({x,y})),
   boxes:w.boxes.filter(b=>!b.due&&carved(w.g,b.x,b.y))
  }
 }
@@ -506,7 +507,7 @@ export function view(w,id){
    sounds.push({type:e.type,n:e.n,id:e.id,x:e.x,y:e.y,shell:e.shell,mine:e.mine,audioOnly:true})
   }
  }
- return {placed:gear.mines.filter(m=>m.owner===id).length,feed:w.feed.slice(),mines:gear.mines.filter(visible),boxes:gear.boxes.filter(visible),pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
+ return {placed:gear.mines.filter(m=>m.owner===id).length,feed:w.feed.slice(),mines:gear.mines.filter(visible),boxes:gear.boxes.filter(visible),gravel:gear.gravel.filter(visible),pulse:p.pulse,tributeAt:w.tributeAt,limit:w.limit,focus:p.id,labels:w.players.map(u=>u.name),saturated:w.shots.filter(s=>s.owner===id).length>=MAX_SHOTS,tick:w.tick,round:w.round,teams:w.teams,seed:w.seed,status:w.status,winner:w.winner,wait:w.wait,scores:w.scores.slice(),speed:w.speed,
   alive:w.players.map(u=>u.alive),players:w.players.filter(o=>o.id===id||o===p||o.alive&&visible(o)).map(({id,name,shield,died,side,mark,x,y,d,alive,power,hp,moving,dig,stock,shells,reload,pickup})=>({...(id===viewer?{stock,shells,reload,pickup}:{}),id,name,shield,died,side,mark,x,y,d,alive,power:Math.ceil(power),hp:Math.ceil(hp),moving,dig})),
   shots:w.shots.filter(visible).map(s=>({...s})),events:sounds,bases:w.bases.filter(b=>inside(p,b,56)),craters:w.craters.filter(c=>inside(p,c,65)),rocks:w.rocks.filter(r=>inside(p,r,43))};
 }

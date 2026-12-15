@@ -1,4 +1,4 @@
-import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.7';
+import {blastDelay,BARREL,MUZZLE,EDGE,VW,VH,W,H,dirs,paint,clamp} from './engine.js?v=1.0.11';
 export function surface(w,h){
  let c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -254,7 +254,21 @@ function tremor(a,p,tick){
  }
  a.restore()
 }
+// Cache the pixel cluster once so it stays still as the camera moves.
+const gravel=surface(50,36);
+{
+ const a=pixels(gravel);
+ for(const [u,v,s,t] of [[-21,6,1,1],[-13,-7,2,1],[-6,5,3,0],[4,-4,4,0],[13,7,2,1],[19,-10,1,0],[0,15,1,1],[-1,-14,1,1],[22,3,1,1]]){
+  a.save();a.translate(25+u,18+v);a.scale(s,s);
+  const colors=t?['#512619','#896044','#cb9362']:['#43251c','#907565','#efc797'];
+  for(const [i,j,w,h,m] of [[-2,0,4,1,0],[-1,1,2,1,0],[-1,-1,3,1,1],[-1,0,2,1,1],[-1,-1,1,1,2],[0,-2,1,1,2]]){
+   a.fillStyle=colors[m];a.fillRect(i,j,w,h)
+  }
+  a.restore()
+ }
+}
 function drawGear(a,gear,tick,x,y){
+ for(const b of gear.gravel||[])a.drawImage(gravel,Math.round((b.x-x)*3)-25,Math.round((b.y-y)*3)-18);
  for(const box of gear.boxes||[]){
   const u=Math.round((box.x-x)*3),v=Math.round((box.y-y)*3);
   a.fillStyle='#100e0b';a.fillRect(u-15,v-12,30,26);

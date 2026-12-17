@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="stylesheet" href="game/type.css?v=1.0.7">
-<link rel="stylesheet" href="game/style.css?v=play-1797369432724">
+<link rel="stylesheet" href="game/style.css?v=play-1797512343352">
 <link rel="preload" href="atlas.png" as="image">
 </head>
 <body>
@@ -21,10 +21,11 @@
 <main id="menu">
 <header><canvas id="logo" role="img" aria-label="Tunnelers"></canvas><div class="sub">ONLINE</div></header>
 <div id="home" class="view">
-<small id="release" data-version="1.2.0">Verze 1.2</small>
+<small id="release" data-version="1.2.1">Verze 1.2.1</small>
 <button id="blackout" data-action="blackout" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M6 1h3v2H7v5h2v2h5v-1h1v3h-2v2h-3v1H5v-1H3v-2H1V6h1V4h2V2h2zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg>Černočerná tma<span aria-hidden="true"></span></button>
 <button class="block amber" data-action="solo"><i data-pic="bot"></i>Hra s boty</button>
-<button class="block green" data-action="duel">Dva na jednom PC</button>
+<button class="block crimson" data-action="royale"><i data-pic="crown"></i>Battle Royale</button>
+<button class="block green" data-action="duel"><i data-pic="split"></i>Dva na jednom PC</button>
 <button class="block blue" data-action="host"><i data-pic="plus"></i>Založit hru</button>
 <button class="block green" data-action="join"><i data-pic="key"></i>Připojit se</button>
 <div class="extras"><button class="help" data-action="help"><i data-pic="book"></i>Jak se hraje</button>
@@ -59,10 +60,19 @@
 <div class="view" id="setup" hidden>
 <h1 id="modeTitle">Hra s boty</h1>
 <div id="settings"><label class="nickname">Tvoje jméno <input id="nick" maxlength="14" placeholder="Hráč" autocomplete="nickname"></label>
-<div class="choices"><button data-dm="0">Na 3 výhry</button><button data-dm="1">Deathmatch</button></div>
+<div class="choices" id="normalModes"><button data-dm="0">Na 3 výhry</button><button data-dm="1">Deathmatch</button></div>
+<div id="brOptions" hidden>
+<div class="choices"><button data-brkind="solo">Hra s boty</button><button data-brkind="host">Založit hru</button><button data-action="join">Připojit se</button></div>
+<div class="brgrid">
+<label>Hráči<select id="brN"><option >2</option><option >3</option><option >4</option><option >5</option><option >6</option><option >7</option><option selected>8</option><option >9</option><option >10</option><option >11</option><option >12</option><option >13</option><option >14</option><option >15</option><option >16</option></select></label>
+<label>Týmy<select id="brSize"><option value="1">Každý sám</option><option value="2">Dvojice</option><option value="4">Čtveřice</option><option value="8">8 proti 8</option></select></label>
+<label>Mapa<select id="brWidth"><option value="1500">1500 × 844</option><option value="2000" selected>2000 × 1125</option><option value="2500">2500 × 1406</option></select></label>
+<label>Stahování zóny<select id="brTime"><option value="60">60 s</option><option value="90" selected>90 s</option><option value="120">120 s</option></select></label>
+</div><div id="brHint"></div>
+</div>
 <label id="limitRow" hidden>Fraglimit <select id="limit"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option></select></label>
-<div class="label">Hráči</div>
-<div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button></div>
+<div class="label" id="normalPlayers">Hráči</div>
+<div class="choices" id="counts"><button data-count="2">2</button><button data-count="3">3</button><button data-count="4">4</button><button data-count="5">5</button><button data-count="6">6</button><button data-count="7">7</button><button data-count="8">8</button></div>
 <div class="choices" id="modes"><button data-teams="0">Každý sám</button><button data-teams="1">2 proti 2</button></div>
 <div class="label">Obtížnost botů</div>
 <div class="choices" id="levels"><button data-level="0">Nováček</button><button data-level="1">Veterán</button><button data-level="2">Elita</button></div>
@@ -81,20 +91,21 @@
 <h1>Herní místnost</h1>
 <button id="roomcode" data-action="copy" aria-label="Kopírovat kód"></button>
 <div id="format"></div>
-<div id="roster"></div>
+<button id="fill" data-action="fill" hidden>Doplnit boty</button><div id="roster"></div>
 <button id="launch" class="block amber" data-action="launch">Spustit hru</button>
 <button class="back" data-action="back">Opustit místnost</button>
 </div>
 <div class="view" id="help" hidden>
 <h1>Jak se hraje</h1>
 <div class="guide">
-<p><b>Cíl</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
+<p><b>Klasika</b> Najdi ostatní a přežij. První hráč nebo tým se třemi vítěznými koly vyhrává. Chodby mezi koly zůstanou.</p>
+<p><b>Battle Royale</b> Jedno kolo, každý sám nebo v týmech. Vyhrává poslední tank nebo tým. Po 20 s se zóna začne stahovat až na průměr 1,5 obrazovky. Venku ztrácíš 20 % plného pancíře za sekundu. Základny neopravují. Energie se nespotřebovává. Kanón má neomezené střelivo. V bednách jsou štíty a miny. Uvezeš až tři štíty a dvě miny. Každý štít pohltí jeden zásah.</p>
 <p><b>Deathmatch</b> Každý sám nebo 2 na 2 se společným skóre. Za zničený nepřátelský tank získáš frag. Vybití energie nikomu frag nepřidá. Šedé základny doplní oba ukazatele. Návrat za 3,5 s, ochrana 1,5 s nebo do první střely. Po smrti přepínej pohled tlačítkem nebo klávesou Tab.</p>
 <p><b>Pohyb</b> Šipky nebo WASD, šikmo dvě klávesy. Na mobilu táhni vlevo. V tunelu jedeš 3× rychleji. Velké balvany objeď.</p>
-<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání, ale spotřebuje energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Palba spoluhráče nezraní.</p>
-<p><b>Bedny</b> Shluk světlých kamínků v hlíně značí bednu. Najdeš v ní minu nebo 10 střel do kanónu. Každá střela ubere půl štítu, nabíjení trvá 0,75 s. Pak se vrátí laser.</p>
+<p><b>Palba</b> Drž mezerník nebo pravou půlku displeje. Střelba urychlí kopání. Mimo Battle Royale tě stojí energii. Ve vzduchu můžeš mít šest střel. Další vypálíš po dopadu některé z nich. Palba spoluhráče nezraní.</p>
+<p><b>Bedny</b> Shluk světlých kamínků v hlíně značí bednu. V klasice a Deathmatchi obsahuje minu nebo 10 střel do kanónu. Každá střela ubere půl štítu, nabíjení trvá 0,75 s. Po poslední střele se vrátí laser.</p>
 <p><b>Miny</b> Stiskni M nebo tlačítko Mina. Po 3 s je nebezpečná všem. Soupeři vidí rozhrabanou hlínu a občasný červený záblesk. Můžeš mít dvě v terénu. V DM dostaneš jednu na začátku zápasu.</p>
-<p><b>Základna</b> Každý začíná sám. Energii doplníš na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
+<p><b>Základna</b> Každý má vlastní startovní základnu. V klasice doplníš energii na každé základně, štít jen na své. Nula na jednom z ukazatelů znamená konec kola pro tvůj tank.</p>
 </div><button class="block amber" data-action="back">Rozumím</button>
 </div>
 <div id="message" aria-live="polite"></div>
@@ -129,5 +140,5 @@
 <p id="installText"></p>
 <form method="dialog"><button class="block amber">Rozumím</button></form>
 </dialog>
-<script type="module" src="game/main.js?v=play-1797369432724"></script>
+<script type="module" src="game/main.js?v=play-1797512343352"></script>
 </body></html>
